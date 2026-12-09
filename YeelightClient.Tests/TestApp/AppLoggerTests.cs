@@ -207,6 +207,103 @@ namespace Yeelight.Tests.TestApp
         }
 
         [Fact]
+        public void AnAnswerThatTheClientCut_StillSaysWhichRequestItAnswers_AndThatItFailed()
+        {
+            this._logger.LogDebug("{Light}: Sending: {Message}", Light, "{\"id\":7,\"method\":\"toggle\",\"params\":[]}");
+            var hostile = "{\"id\":7,\"error\":{\"code\":-1,\"message\":\"" + new string('y', 60_000) + "\"}}";
+
+            // As the client logs it: a message of more than 4096 characters is cut, and the cut is said.
+            this._logger.LogDebug("{Light}: Received: {Message}", Light, TextLimits.ForLog(hostile));
+
+            var received = this._store.Snapshot()[1];
+            Assert.Equal(LogKind.Received, received.Kind);
+            Assert.True(received.Failed);
+            Assert.Equal(7, received.RequestId);
+            Assert.Equal("toggle", received.Method);
+            Assert.NotNull(received.ElapsedMs);
+            Assert.Equal("toggle #7 \u2192 error (the message was cut)", received.Title);
+            Assert.EndsWith("more characters]", received.Text, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void AnAnswerThatTheClientCut_ButIsNotAnError_SaysSo_AndAMessageOfTheLightItselfKeepsItsMethod()
+        {
+            this._logger.LogDebug("{Light}: Sending: {Message}", Light, "{\"id\":8,\"method\":\"get_prop\",\"params\":[\"power\"]}");
+
+            this._logger.LogDebug("{Light}: Received: {Message}", Light, TextLimits.ForLog("{\"id\":8,\"result\":[\"" + new string('z', 60_000) + "\"]}"));
+            this._logger.LogDebug("{Light}: Received: {Message}", Light, TextLimits.ForLog("{\"method\":\"props\",\"params\":{\"name\":\"" + new string('n', 60_000) + "\"}}"));
+
+            var entries = this._store.Snapshot();
+            Assert.False(entries[1].Failed);
+            Assert.Equal("get_prop", entries[1].Method);
+            Assert.Equal(8, entries[1].RequestId);
+            Assert.Equal("get_prop #8 \u2192 answer (the message was cut)", entries[1].Title);
+            Assert.Equal("props", entries[2].Method);
+            Assert.Null(entries[2].RequestId);
+            Assert.Equal("props", entries[2].Title);
+        }
+
+        [Fact]
+        public void ARequestThatTheClientCut_IsStillMatchedWithItsAnswer()
+        {
+            var parameter = new string('p', 60_000);
+
+            this._logger.LogDebug("{Light}: Sending: {Message}", Light, TextLimits.ForLog("{\"id\":9,\"method\":\"set_name\",\"params\":[\"" + parameter + "\"]}"));
+            this._logger.LogDebug("{Light}: Received: {Message}", Light, "{\"id\":9,\"result\":[\"ok\"]}");
+
+            var entries = this._store.Snapshot();
+            Assert.Equal("set_name", entries[0].Method);
+            Assert.Equal(9, entries[0].RequestId);
+            Assert.Equal("set_name #9", entries[0].Title);
+            Assert.Equal("set_name", entries[1].Method);
+            Assert.NotNull(entries[1].ElapsedMs);
+            Assert.Equal("set_name #9 \u2192 ok", entries[1].Title);
+        }
+
+        [Theory]
+        [InlineData("{\"id\":5,\"res")]
+        [InlineData("{\"id\":5,\"result\":[\"ok\"")]
+        [InlineData("{\"id\":5} \u2026 [12 more characters")]
+        public void AMessageThatIsDamagedButWasNotCutByTheClient_IsStillNotUnderstood(string text)
+        {
+            this._logger.LogDebug("{Light}: Received: {Message}", Light, text);
+
+            var entry = this._store.Snapshot().Single();
+
+            Assert.Null(entry.RequestId);
+            Assert.False(entry.Failed);
+            Assert.Contains("not understood", entry.Title, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public async Task AnErrorOfALightThatIsTooLongToBeLogged_ReachesTheLogWithItsRequest_WhenTheClientLogsItToTheApp()
+        {
+            await using var bulb = new SimulatedBulb();
+            await using var client = TestClients.Create(new YeelightClientOptions { DiscoveryPort = bulb.DiscoveryPort, RefreshOnConnect = false }, this._logger, searchTarget: bulb);
+            YeelightDevice? device = null;
+            for (var attempt = 0; attempt < 3 && device is null; attempt++)
+            {
+                device = await client.ProbeAsync(IPAddress.Loopback);
+            }
+
+            Assert.NotNull(device);
+            await device.ConnectAsync();
+            var hostile = new string('y', 60_000);
+            bulb.ReplyOverride = request => request.Method == "toggle" ? new[] { $"{{\"id\":{request.Id},\"error\":{{\"code\":-1,\"message\":\"{hostile}\"}}}}" } : null;
+
+            var failure = await Assert.ThrowsAsync<YeelightException>(() => device.ToggleAsync());
+
+            Assert.Equal(YeelightFailureKind.DeviceRejected, failure.Kind);
+            var answer = this._store.Snapshot().Single(entry => entry.Kind == LogKind.Received && entry.Failed);
+            var request = this._store.Snapshot().Single(entry => entry.Kind == LogKind.Sent && entry.Method == "toggle");
+            Assert.Equal(request.RequestId, answer.RequestId);
+            Assert.Equal("toggle", answer.Method);
+            Assert.NotNull(answer.ElapsedMs);
+            Assert.True(answer.Text.Length < LogEntry.MaxTextLength);
+            Assert.EndsWith("more characters]", answer.Text, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void WhatTheClientSaysAboutItself_IsAnEntryOfTheClient_ThatKnowsItsLight()
         {
             this._logger.LogInformation("Found {Light} ({Model}) at {Location}.", Light, "color", "yeelight://127.0.0.1:55443");

@@ -4,6 +4,7 @@ namespace Yeelight.TestApp.Services
     using System.Collections.Generic;
     using System.Diagnostics;
     using System.Globalization;
+    using System.Text;
     using System.Text.Json;
     using Microsoft.Extensions.Logging;
 
@@ -17,6 +18,9 @@ namespace Yeelight.TestApp.Services
     {
         private const string SendingMarker = "Sending: ";
         private const string ReceivedMarker = "Received: ";
+
+        // The end of what the client logs of a message that it cut (see TextLimits.ForLog in the library): "… [60000 more characters]".
+        private const string CutMarker = " more characters]";
         private const int MaxPending = 1024;
 
         private readonly BoundedBuffer<LogEntry> _store;
@@ -143,7 +147,12 @@ namespace Yeelight.TestApp.Services
             }
             catch (JsonException)
             {
-                // Not JSON: the entry is kept as text.
+                // Not JSON, or a message that the client cut (it logs at most 4096 characters of one): the start of a message still says what it is.
+                if (TryReadCutHead(json) is { } head)
+                {
+                    method = head.Method;
+                    id = head.Id;
+                }
             }
 
             if (method is not null && id is { } requestId)
@@ -187,19 +196,7 @@ namespace Yeelight.TestApp.Services
                     else if (root.TryGetProperty("id", out var number) && number.TryGetInt32(out var value))
                     {
                         id = value;
-                        (string Method, long Timestamp) request = default;
-                        bool known;
-                        lock (this._gate)
-                        {
-                            known = this._pending.Remove((light, value), out request);
-                        }
-
-                        if (known)
-                        {
-                            method = request.Method;
-                            elapsed = Stopwatch.GetElapsedTime(request.Timestamp).TotalMilliseconds;
-                        }
-
+                        (method, elapsed) = this.Correlate(light, value);
                         var what = method ?? "answer";
                         if (root.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.Object)
                         {
@@ -218,7 +215,23 @@ namespace Yeelight.TestApp.Services
             }
             catch (JsonException)
             {
-                // Not JSON: the entry is kept as text.
+                // Not JSON, or a message that the client cut (it logs at most 4096 characters of one): the start of a message still says
+                // whether it is an answer (and to which request, and whether it is an error) or something that the light says by itself.
+                if (TryReadCutHead(json) is { } head)
+                {
+                    if (head.Method is { } notification)
+                    {
+                        method = notification;
+                        title = notification;
+                    }
+                    else if (head.Id is { } value)
+                    {
+                        id = value;
+                        (method, elapsed) = this.Correlate(light, value);
+                        failed = head.IsError;
+                        title = string.Create(CultureInfo.InvariantCulture, $"{method ?? "answer"} #{id} \u2192 {(failed ? "error" : "answer")} (the message was cut)");
+                    }
+                }
             }
 
             return new LogEntry
@@ -235,6 +248,90 @@ namespace Yeelight.TestApp.Services
                 Failed = failed,
             };
         }
+
+        /// <summary>Finds the request that an answer is for, and how long the light took to answer it.</summary>
+        private (string? Method, double? Elapsed) Correlate(string light, int id)
+        {
+            lock (this._gate)
+            {
+                if (this._pending.Remove((light, id), out var request))
+                {
+                    return (request.Method, Stopwatch.GetElapsedTime(request.Timestamp).TotalMilliseconds);
+                }
+            }
+
+            return (null, null);
+        }
+
+        /// <summary>
+        /// Reads what is left of the start of a message of the wire that the client cut for the log (the text then ends in
+        /// <c>... [60000 more characters]</c>): the id, the method of what the light says by itself, and whether it is an error. The rest is not there to read.
+        /// </summary>
+        /// <param name="text">The text of the entry.</param>
+        /// <returns>What could be read; <c>null</c> when the text was not cut by the client, or says nothing of the kind.</returns>
+        private static WireHead? TryReadCutHead(string text)
+        {
+            if (!text.EndsWith(CutMarker, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            var cut = text.LastIndexOf("\u2026 [", StringComparison.Ordinal);
+            if (cut < 0)
+            {
+                return null;
+            }
+
+            // Not the last block: the reader then waits for more of what ends in the middle of a token, instead of failing on it.
+            var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(text[..cut]), isFinalBlock: false, state: default);
+            int? id = null;
+            string? method = null;
+            var isError = false;
+            var depth = 0;
+            string? property = null;
+            try
+            {
+                if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
+                {
+                    return null;
+                }
+
+                depth = 1;
+                while (reader.Read())
+                {
+                    switch (reader.TokenType)
+                    {
+                        case JsonTokenType.PropertyName when depth == 1:
+                            property = reader.GetString();
+                            break;
+                        case JsonTokenType.StartObject:
+                            depth++;
+                            isError |= depth == 2 && property == "error";
+                            break;
+                        case JsonTokenType.StartArray:
+                            depth++;
+                            break;
+                        case JsonTokenType.EndObject or JsonTokenType.EndArray:
+                            depth--;
+                            break;
+                        case JsonTokenType.Number when depth == 1 && property == "id" && reader.TryGetInt32(out var value):
+                            id = value;
+                            break;
+                        case JsonTokenType.String when depth == 1 && property == "method":
+                            method = reader.GetString();
+                            break;
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+                // Damaged before it was cut: what was read until then is what it said.
+            }
+
+            return id is null && method is null ? null : new WireHead(id, method, isError);
+        }
+
+        private readonly record struct WireHead(int? Id, string? Method, bool IsError);
 
         private static IEnumerable<string> NamesOf(JsonElement properties)
         {

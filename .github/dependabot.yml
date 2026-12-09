@@ -69,3 +69,20 @@ updates:
           - version-update:semver-major
           - version-update:semver-minor
           - version-update:semver-patch
+
+  # The version of the .NET SDK in global.json: every workflow installs exactly that SDK, so a release is built with the SDK that CI tested.
+  # It is raised through a pull request, with the same cooldown as the packages, and CI checks it like any other. A new major version of
+  # the SDK is not proposed: the library targets net10.0 (the LTS release), and moving to the next .NET release is a decision.
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: dotnet-sdk
+        update-types:
+          - version-update:semver-major

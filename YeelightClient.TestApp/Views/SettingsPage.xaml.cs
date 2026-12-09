@@ -19,6 +19,18 @@ public sealed partial class SettingsPage : Page
         this.InitializeComponent();
         this.NavigationCacheMode = Microsoft.UI.Xaml.Navigation.NavigationCacheMode.Required;
 
+        // The limits are those of AppSettings, which also checks a file that was edited by hand: the boxes and the file cannot disagree.
+        this.CommandTimeoutBox.Minimum = AppSettings.MinTimeoutSeconds;
+        this.CommandTimeoutBox.Maximum = AppSettings.MaxTimeoutSeconds;
+        this.ConnectTimeoutBox.Minimum = AppSettings.MinTimeoutSeconds;
+        this.ConnectTimeoutBox.Maximum = AppSettings.MaxTimeoutSeconds;
+        this.KeepAliveBox.Minimum = 0;
+        this.KeepAliveBox.Maximum = AppSettings.MaxKeepAliveSeconds;
+        this.CommandsPerMinuteBox.Minimum = 1;
+        this.CommandsPerMinuteBox.Maximum = AppSettings.MaxCommandsPerMinute;
+        this.SearchBurstBox.Minimum = 1;
+        this.SearchBurstBox.Maximum = AppSettings.MaxSearchBurst;
+
         this.ThemeBox.ItemsSource = new[]
         {
             new Choice<AppTheme>(AppTheme.System, "Use the system setting"),

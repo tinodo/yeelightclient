@@ -143,9 +143,10 @@ catch (YeelightException ex)
 - **A light is known by its id**, never by its name or its address: when the router gives a light a new address, the connection follows it.
 - **The protocol of Yeelight has no authentication and no encryption.** Any computer on the network can control a light, and any computer can announce one. The client
   only takes an announcement that names the address that it was sent from, which has to be on the local network; it does not move a light that it is connected to
-  to another address; and it keeps at most `YeelightClientOptions.MaxDevices` lights (1000 by default). That is as far as a client can go: use it on a network that you trust.
+  to another address; and it keeps at most `YeelightClientOptions.MaxDevices` lights (1000 by default). A client that knows its lights can name them in
+  `YeelightClientOptions.AllowedDeviceIds`, and then ignores every other. That is as far as a client can go: use it on a network that you trust.
 - **See what goes over the wire.** The client logs every message that it sends and receives at the debug level (`Sending: …`, `Received: …`) to the
-  `ILogger<YeelightClient>` that you give it.
+  `ILogger<YeelightClient>` that you give it (a message of more than 4096 characters, which no light sends, is cut).
 
 ## Try it: the test app
 

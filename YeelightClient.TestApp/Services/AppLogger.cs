@@ -10,7 +10,8 @@ namespace Yeelight.TestApp.Services
     /// <summary>
     /// The logger of the clients of the app. It records everything that a client logs (the debug lines <c>Sending:</c> and <c>Received:</c> with
     /// the id of the light, the connections and the searches, the warnings) in the log of the app, which outlives the clients: the app makes
-    /// a new client when the settings are applied, and the old one can still log for a moment. Messages are kept whole, never cut.
+    /// a new client when the settings are applied, and the old one can still log for a moment. A message is kept as it came, up to
+    /// <see cref="LogEntry.MaxTextLength"/> characters: a longer one (no light sends one) is cut, and the log as a whole is bounded in bytes.
     /// </summary>
     internal sealed class AppLogger : ILogger<YeelightClient>
     {

@@ -3,6 +3,7 @@ namespace Yeelight
     using System;
     using System.Collections.Frozen;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Net;
     using System.Net.Sockets;
 
@@ -14,8 +15,12 @@ namespace Yeelight
     internal sealed record DeviceAnnouncement
     {
         private const int MaxMessageLength = 4096;
-        private const int MaxIdLength = 64;
+        private const int MaxMethods = 128;
+        private const int MaxMethodLength = 64;
         private const int MaxTextLength = 256;
+
+        /// <summary>The longest id of a light that is taken, in characters.</summary>
+        internal const int MaxIdLength = 64;
 
         private static readonly IReadOnlyDictionary<string, string> NoProperties = new Dictionary<string, string>().ToFrozenDictionary();
 
@@ -117,10 +122,12 @@ namespace Yeelight
                 Host = host,
                 Port = port,
                 Id = id,
-                Model = headers.GetValueOrDefault("model", string.Empty),
-                FirmwareVersion = headers.GetValueOrDefault("fw_ver", string.Empty),
+                Model = TextLimits.Truncate(headers.GetValueOrDefault("model", string.Empty), MaxTextLength),
+                FirmwareVersion = TextLimits.Truncate(headers.GetValueOrDefault("fw_ver", string.Empty), MaxTextLength),
+
+                // A device lists a few dozen methods: what anyone can announce to every client on the network is kept to a size that is the same for all.
                 Support = headers.TryGetValue("support", out var support)
-                    ? support.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    ? [.. support.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(method => method.Length <= MaxMethodLength).Take(MaxMethods)]
                     : [],
                 Properties = properties.ToFrozenDictionary(StringComparer.Ordinal),
                 IsAdvertisement = advertisement,

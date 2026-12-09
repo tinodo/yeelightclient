@@ -53,8 +53,8 @@ The pages are in the navigation pane on the left. **Ctrl+1** to **Ctrl+6** open 
 | **Control** | Every command of a light: power, brightness, colour temperature, RGB and HSV, adjusting, scenes, a colour flow editor, the sleep timer, the name, connecting and disconnecting, the background light, and music mode (with a rainbow demo). The outcome of every command, or the exception that it threw, is shown, and the state follows the light. |
 | **Raw** | Any command, by its method and its parameters as JSON, with the answer of the light and how long it took, and a reference of the methods of the protocol. |
 | **Events** | Every event as the client raises it. |
-| **Log** | Everything that the client logs, the messages that went over the wire included. Export it as JSON lines. |
-| **Settings** | The options of the client (a change is applied by making a new client, which clears the list of lights), the theme, and the folder of the exports. |
+| **Log** | Everything that the client logs, the messages that went over the wire included. A message is kept as it came, up to 16,384 characters (no light sends more; a longer line is cut and says how much was left out), and the log as a whole holds at most about 32 MiB of text: the oldest entries are let go of. Export it as JSON lines. |
+| **Settings** | The options of the client (a change is applied by making a new client, which clears the list of lights), the theme, and the folder of the exports. A value outside the range that the page allows is not accepted, also when the settings file was edited by hand: it is replaced by its default. |
 | **Help** | What the app is for, the versions of the app, the library and the runtime, how to switch on LAN Control, links to this documentation, the repository and the package, and the keyboard shortcuts. |
 
 What you see on the Control page is what the library makes of a command: an argument that a light would refuse is refused before anything is sent,

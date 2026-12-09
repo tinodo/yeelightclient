@@ -24,6 +24,33 @@ namespace Yeelight.Tests.TestApp
         }
 
         [Fact]
+        public void AValueThatIsTooLongToBeOneOfALight_IsCut_AndSaysSo()
+        {
+            var entry = new EventEntry { Kind = EventKind.DeviceStateChanged, Property = "FlowParameters", Value = new string('v', 100_000) };
+
+            Assert.StartsWith(new string('v', EventEntry.MaxValueLength), entry.Value, StringComparison.Ordinal);
+            Assert.EndsWith($"[{100_000 - EventEntry.MaxValueLength} more characters not kept]", entry.Value, StringComparison.Ordinal);
+            Assert.True(entry.Value.Length < EventEntry.MaxValueLength + 64);
+            Assert.Equal(new string('v', 100), new EventEntry { Value = new string('v', 100) }.Value);
+        }
+
+        [Fact]
+        public void TheStoreOfTheEvents_DoesNotHoldMoreThanItsBudget()
+        {
+            var store = EventEntry.NewStore();
+            var hostile = new string('v', 100_000);
+
+            for (var index = 0; index < 20_000; index++)
+            {
+                store.Add(new EventEntry { Kind = EventKind.DeviceStateChanged, LightId = "0x1", Property = "FlowParameters", Value = hostile });
+            }
+
+            Assert.True(store.Weight <= EventEntry.MaxBytes, $"The events held about {store.Weight} bytes.");
+            Assert.InRange(store.Count, 1, EventEntry.Capacity + 500);
+            Assert.Equal(20_000, store.Snapshot()[^1].Sequence);
+        }
+
+        [Fact]
         public async Task ALightThatWasFound_IsAnEventWithItsLocation()
         {
             await using var harness = await Harness.StartAsync(new SimulatedBulbOptions { Name = "Desk lamp" });

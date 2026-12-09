@@ -27,6 +27,34 @@ namespace Yeelight.Tests.Unit
         }
 
         [Fact]
+        public void Refund_GivesBackAToken_ThatAnotherCommandCanTake()
+        {
+            var limiter = new YeelightRateLimiter(perMinute: 60, burst: 2, new UnitClock());
+            Assert.True(limiter.TryTake());
+            Assert.True(limiter.TryTake());
+            Assert.False(limiter.TryTake());
+
+            limiter.Refund();
+
+            Assert.True(limiter.TryTake());
+            Assert.False(limiter.TryTake());
+        }
+
+        [Fact]
+        public void Refund_NeverMakesMoreTokensThanTheBurst()
+        {
+            var limiter = new YeelightRateLimiter(perMinute: 60, burst: 2, new UnitClock());
+
+            limiter.Refund();
+            limiter.Refund();
+            limiter.Refund();
+
+            Assert.True(limiter.TryTake());
+            Assert.True(limiter.TryTake());
+            Assert.False(limiter.TryTake());
+        }
+
+        [Fact]
         public void TheDefaults_Are60AMinuteAndABurstOfTen()
         {
             var clock = new UnitClock();

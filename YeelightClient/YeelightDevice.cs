@@ -29,6 +29,9 @@ namespace Yeelight
     /// </remarks>
     public sealed class YeelightDevice : YeelightLight
     {
+        /// <summary>The longest sleep timer that is taken for one, in minutes: the same in what is sent (<c>cron_add</c>) and in what a light reports (<c>cron_get</c>, <c>delayoff</c>), so that a timer that was set can be read.</summary>
+        private const int MaxSleepTimerMinutes = int.MaxValue / 2;
+
         private readonly object _gate = new();
         private readonly CancellationTokenSource _lifetime = new();
         private readonly YeelightBackgroundLight _background;
@@ -362,7 +365,7 @@ namespace Yeelight
         /// <exception cref="ArgumentOutOfRangeException">The duration is shorter than a minute, or longer than the protocol can hold.</exception>
         public Task SetSleepTimerAsync(TimeSpan duration, CancellationToken cancellationToken = default)
         {
-            if (duration < TimeSpan.FromMinutes(1) || duration.TotalMinutes > int.MaxValue - 1)
+            if (duration < TimeSpan.FromMinutes(1) || duration.TotalMinutes > MaxSleepTimerMinutes)
             {
                 throw new ArgumentOutOfRangeException(nameof(duration), duration, "A sleep timer is at least a minute long.");
             }
@@ -374,7 +377,7 @@ namespace Yeelight
         /// Gets the sleep timer of the device.
         /// </summary>
         /// <param name="cancellationToken">To stop waiting for the answer.</param>
-        /// <returns>The length of the timer, or <c>null</c> when the device has none.</returns>
+        /// <returns>The length of the timer, or <c>null</c> when the device has none (an answer that is not a number of minutes, or is negative, is no timer).</returns>
         /// <exception cref="YeelightException">The command did not succeed.</exception>
         public async Task<TimeSpan?> GetSleepTimerAsync(CancellationToken cancellationToken = default)
         {
@@ -387,7 +390,10 @@ namespace Yeelight
             result.EnsureSuccess("cron_get");
             foreach (var element in result.Values)
             {
-                if (element.ValueKind == JsonValueKind.Object && element.TryGetProperty("delay", out var delay) && YeelightProtocol.TryGetInt32(delay, out var minutes))
+                if (element.ValueKind == JsonValueKind.Object
+                    && element.TryGetProperty("delay", out var delay)
+                    && YeelightProtocol.TryGetInt32(delay, out var minutes)
+                    && minutes is >= 0 and <= MaxSleepTimerMinutes)
                 {
                     return TimeSpan.FromMinutes(minutes);
                 }
@@ -655,7 +661,7 @@ namespace Yeelight
 
                         break;
                     case YeelightProperties.DelayOff:
-                        if (LightState.TryNumber(value, 0, int.MaxValue / 2, out var minutes) && this._delayOff != minutes)
+                        if (LightState.TryNumber(value, 0, MaxSleepTimerMinutes, out var minutes) && this._delayOff != minutes)
                         {
                             this._delayOff = minutes;
                             this.Notify(nameof(this.SleepTimerRemaining));

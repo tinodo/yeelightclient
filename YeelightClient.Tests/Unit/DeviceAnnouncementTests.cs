@@ -55,6 +55,31 @@ namespace Yeelight.Tests.Unit
         }
 
         [Fact]
+        public void TryParse_TheModelAndTheFirmwareOfALight_AreCutToTheLengthOfTheOtherTexts()
+        {
+            var message = Minimal("HTTP/1.1 200 OK", $"model: {new string('m', 1_000)}", $"fw_ver: {new string('9', 1_000)}");
+
+            Assert.True(DeviceAnnouncement.TryParse(message, out var announcement));
+
+            Assert.Equal(new string('m', 256), announcement!.Model);
+            Assert.Equal(new string('9', 256), announcement.FirmwareVersion);
+        }
+
+        [Fact]
+        public void TryParse_TheMethodsThatAreListed_AreBoundedInTheirNumber_AndInTheirLength()
+        {
+            var many = string.Join(' ', Enumerable.Range(0, 500).Select(number => $"m{number}"));
+            Assert.True(DeviceAnnouncement.TryParse(Minimal("HTTP/1.1 200 OK", $"support: {many}"), out var listed));
+
+            Assert.Equal(128, listed!.Support.Count);
+            Assert.Equal("m0", listed.Support[0]);
+            Assert.Equal("m127", listed.Support[^1]);
+
+            Assert.True(DeviceAnnouncement.TryParse(Minimal("HTTP/1.1 200 OK", $"support: get_prop {new string('z', 65)} set_power"), out var long_));
+            Assert.Equal(new[] { "get_prop", "set_power" }, long_!.Support);
+        }
+
+        [Fact]
         public void TryParse_TheAnnouncementOfALight_IsReadAndKnownForOne()
         {
             var announcement = UnitMessages.Parse(UnitMessages.Advertisement(name: "Desk"));

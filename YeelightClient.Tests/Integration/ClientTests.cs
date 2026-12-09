@@ -228,6 +228,62 @@ namespace Yeelight.Tests.Integration
         }
 
         [Fact]
+        public async Task AClientThatWasGivenTheIdsOfItsLights_IgnoresTheAnnouncementsOfAnyOther()
+        {
+            await using var client = TestClients.Create(new YeelightClientOptions { AutoConnect = false, RefreshOnConnect = false, AllowedDeviceIds = ["0xA", "0xB"] });
+            var log = new ClientEventLog(client);
+
+            Assert.NotNull(client.Apply(Announce("0xa")));
+            Assert.Null(client.Apply(Announce("0xC")));
+            Assert.NotNull(client.Apply(Announce("0xB")));
+            Assert.Null(client.Apply(Announce("0xC", ("name", "again"))));
+
+            Assert.Equal(2, client.Devices.Count);
+            Assert.Null(client.FindDevice("0xC"));
+            await log.WaitUntilAsync(events => events.Count(e => e.Kind == "Discovered") >= 2, "the news of the two lights");
+            await Wait.NotHappensAsync(() => log.CountOf("Discovered") > 2, "news of a light that is not allowed");
+        }
+
+        [Fact]
+        public async Task AFloodOfAnnouncementsOfLightsThatAreNotAllowed_KeepsNothing_AndStartsNoConnection()
+        {
+            await using var client = TestClients.Create(new YeelightClientOptions { AllowedDeviceIds = ["0x1"], RefreshOnConnect = false, ConnectTimeout = TimeSpan.FromMilliseconds(300) });
+
+            for (var number = 0; number < 1000; number++)
+            {
+                Assert.Null(client.Apply(Announcements.Of($"0xBAD{number:x4}", Announcements.LocationOf(FreePort.Tcp()))));
+            }
+
+            Assert.Empty(client.Devices);
+        }
+
+        [Fact]
+        public void AnEmptyListOfIds_TakesNoLight_AndTheListIsCopiedWhenTheClientIsMade()
+        {
+            using var none = TestClients.Create(new YeelightClientOptions { AutoConnect = false, AllowedDeviceIds = [] });
+            Assert.Null(none.Apply(Announce("0x1")));
+
+            var ids = new List<string> { "0x1" };
+            using var client = TestClients.Create(new YeelightClientOptions { AutoConnect = false, AllowedDeviceIds = ids });
+            ids.Add("0x2");
+
+            Assert.Null(client.Apply(Announce("0x2")));
+            Assert.NotNull(client.Apply(Announce("0x1")));
+        }
+
+        [Fact]
+        public async Task AProbeOfALightThatIsNotAllowed_FindsNothing_AndDoesNotConnect()
+        {
+            await using var bulb = new SimulatedBulb();
+            await using var client = TestClients.Create(new YeelightClientOptions { DiscoveryPort = bulb.DiscoveryPort, RefreshOnConnect = false, AllowedDeviceIds = ["0xNOTTHISONE"] }, searchTarget: bulb);
+
+            Assert.Null(await client.ProbeAsync(IPAddress.Loopback));
+
+            Assert.Empty(client.Devices);
+            await Wait.NotHappensAsync(() => bulb.ConnectionCount > 0, "a connection to a light that is not allowed");
+        }
+
+        [Fact]
         public async Task AFloodOfAnnouncementsOfLightsThatAreNotThere_IsBounded_AndDoesNotHurtTheOnesThatAre()
         {
             await using var bulb = new SimulatedBulb();

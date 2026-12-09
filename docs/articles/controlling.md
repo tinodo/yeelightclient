@@ -127,8 +127,10 @@ await light.CancelSleepTimerAsync();
 
 A device has one sleep timer, and a new one replaces it. [`SetSleepTimerAsync`](xref:Yeelight.YeelightDevice.SetSleepTimerAsync*) takes whole
 minutes (a part of a minute is rounded up), at least one, and is only accepted by a light that is on. The specification gives the range of the
-remaining time that a light reports as 1 to 60 minutes, and no maximum for the timer itself: a light may refuse a longer one.
-[`GetSleepTimerAsync`](xref:Yeelight.YeelightDevice.GetSleepTimerAsync*) returns the length that the light reports for its timer, and
+remaining time that a light reports as 1 to 60 minutes, and no maximum for the timer itself: a light may refuse a longer one. The client itself
+takes no more than 1,073,741,823 minutes, the longest that it also accepts from a light.
+[`GetSleepTimerAsync`](xref:Yeelight.YeelightDevice.GetSleepTimerAsync*) returns the length that the light reports for its timer (an answer that is
+not a number of minutes, or is negative or beyond that, is no timer), and
 [`SleepTimerRemaining`](xref:Yeelight.YeelightDevice.SleepTimerRemaining) is the time that is left, as the light reports it (`TimeSpan.Zero` when
 there is no timer).
 [`CancelSleepTimerAsync`](xref:Yeelight.YeelightDevice.CancelSleepTimerAsync*) stops it.

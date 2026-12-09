@@ -30,7 +30,8 @@ over a TCP connection, and in music mode the client listens on a TCP port that t
 nor encryption, so anyone on the same network can find and control a light that has LAN control turned on: that is how the lights work, and
 not something that this library can change. Within that, the client believes an announcement only when the address in it is the address that it
 came from and is on the local network, does not move a light that it is connected to to another address, and keeps at most
-`YeelightClientOptions.MaxDevices` lights.
+`YeelightClientOptions.MaxDevices` lights (and, when `YeelightClientOptions.AllowedDeviceIds` names the lights of the client, only those). What it logs of the wire
+is bounded as well: a message of more than 4096 characters is cut in the log.
 
 What is security-relevant is how the client handles what it receives. A light, a device that pretends to be one, and any other machine on
 the network can send anything to the multicast group and to the ports of the client, so connection handling must not trust what a device or

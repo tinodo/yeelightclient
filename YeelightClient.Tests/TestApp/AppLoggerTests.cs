@@ -141,13 +141,69 @@ namespace Yeelight.Tests.TestApp
         }
 
         [Fact]
-        public void AMessage_IsKeptWhole()
+        public void AMessageThatAnyLightCouldSend_IsKeptWhole()
         {
-            var long_ = "{\"id\":1,\"result\":[\"" + new string('x', 200_000) + "\"]}";
+            var message = "{\"id\":1,\"result\":[\"" + new string('x', LogEntry.MaxTextLength - 100) + "\"]}";
 
-            this._logger.LogDebug("{Light}: Received: {Message}", Light, long_);
+            this._logger.LogDebug("{Light}: Received: {Message}", Light, message);
 
-            Assert.Equal(long_, this._store.Snapshot().Single().Text);
+            Assert.Equal(message, this._store.Snapshot().Single().Text);
+        }
+
+        [Fact]
+        public void AMessageOfALightThatIsNotOne_IsCut_AndSaysSo()
+        {
+            var hostile = "{\"id\":1,\"result\":[\"" + new string('x', 65_000) + "\"]}";
+
+            this._logger.LogDebug("{Light}: Received: {Message}", Light, hostile);
+
+            var entry = this._store.Snapshot().Single();
+            Assert.StartsWith(hostile[..LogEntry.MaxTextLength], entry.Text, StringComparison.Ordinal);
+            Assert.EndsWith($"[{hostile.Length - LogEntry.MaxTextLength} more characters not kept]", entry.Text, StringComparison.Ordinal);
+            Assert.True(entry.Text.Length < LogEntry.MaxTextLength + 64);
+        }
+
+        [Fact]
+        public void AnErrorMessageOfALightThatIsNotOne_DoesNotMakeALongTitle()
+        {
+            var hostile = "{\"id\":1,\"error\":{\"code\":-1,\"message\":\"" + new string('y', 60_000) + "\"}}";
+
+            this._logger.LogDebug("{Light}: Received: {Message}", Light, hostile);
+
+            var entry = this._store.Snapshot().Single();
+            Assert.True(entry.Failed);
+            Assert.True(entry.Title.Length < LogEntry.MaxTitleLength + 64, $"The title has {entry.Title.Length} characters.");
+        }
+
+        [Fact]
+        public void ACutThatWouldSplitASurrogatePair_IsMadeBeforeIt()
+        {
+            var text = new string('a', LogEntry.MaxTextLength - 1) + "\U0001F4A1" + new string('b', 100);
+
+            var clipped = LogEntry.Clip(text, LogEntry.MaxTextLength);
+
+            Assert.StartsWith(new string('a', LogEntry.MaxTextLength - 1) + "\u2026", clipped, StringComparison.Ordinal);
+            Assert.DoesNotContain('\uD83D', clipped);
+        }
+
+        [Fact]
+        public void ALightThatSendsLongLinesForever_CannotMakeTheLogHoldMoreThanItsBudget()
+        {
+            var hostile = "{\"id\":1,\"result\":[\"" + new string('x', 65_000) + "\"]}";
+
+            for (var index = 0; index < 4_000; index++)
+            {
+                this._logger.LogDebug("{Light}: Received: {Message}", Light, hostile);
+                if (index % 500 == 0)
+                {
+                    Assert.True(this._store.Weight <= LogEntry.MaxBytes, $"The log held about {this._store.Weight} bytes after {index + 1} messages.");
+                }
+            }
+
+            Assert.True(this._store.Weight <= LogEntry.MaxBytes);
+            Assert.InRange(this._store.Count, 1, 1_500);
+            Assert.Equal(4_000, this._store.Sequence);
+            Assert.Equal(4_000, this._store.Snapshot()[^1].Sequence);
         }
 
         [Fact]

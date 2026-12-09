@@ -38,6 +38,7 @@ namespace Yeelight.Tests.Unit
             Assert.Equal(3, options.SearchBurst);
             Assert.Equal(1982, options.DiscoveryPort);
             Assert.Equal(1000, options.MaxDevices);
+            Assert.Null(options.AllowedDeviceIds);
         }
 
         [Fact]
@@ -48,7 +49,7 @@ namespace Yeelight.Tests.Unit
             var names = typeof(YeelightClientOptions).GetProperties(BindingFlags.Instance | BindingFlags.Public).Select(property => property.Name).Order();
 
             Assert.Equal(
-                new[] { "AutoConnect", "CommandTimeout", "CommandsPerMinute", "ConnectTimeout", "DiscoveryPort", "KeepAliveInterval", "MaxDevices", "RefreshOnConnect", "SearchBurst", "UseBroadcast" }.Order(),
+                new[] { "AllowedDeviceIds", "AutoConnect", "CommandTimeout", "CommandsPerMinute", "ConnectTimeout", "DiscoveryPort", "KeepAliveInterval", "MaxDevices", "RefreshOnConnect", "SearchBurst", "UseBroadcast" }.Order(),
                 names);
         }
 
@@ -76,6 +77,7 @@ namespace Yeelight.Tests.Unit
                 SearchBurst = 5,
                 DiscoveryPort = 12345,
                 MaxDevices = 5,
+                AllowedDeviceIds = ["0x1", "0x2"],
             };
 
             Assert.False(options.AutoConnect);
@@ -88,6 +90,7 @@ namespace Yeelight.Tests.Unit
             Assert.Equal(5, options.SearchBurst);
             Assert.Equal(12345, options.DiscoveryPort);
             Assert.Equal(5, options.MaxDevices);
+            Assert.Equal(new[] { "0x1", "0x2" }, options.AllowedDeviceIds);
         }
 
         [Fact]
@@ -212,6 +215,31 @@ namespace Yeelight.Tests.Unit
             var refusal = Refused(new YeelightClientOptions { DiscoveryPort = port });
 
             Assert.Equal("DiscoveryPort", refusal.ParamName);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        [InlineData("0x000000000015243f0x000000000015243f0x000000000015243f0x000000000015243f")]
+        public void AnIdOfALightThatIsEmptyOrTooLong_IsRefused(string id)
+        {
+            var refusal = Assert.Throws<ArgumentException>(() => new YeelightClient(new YeelightClientOptions { AllowedDeviceIds = ["0x1", id] }));
+
+            Assert.Equal("AllowedDeviceIds", refusal.ParamName);
+        }
+
+        [Fact]
+        public void AnIdThatIsNull_IsRefused()
+        {
+            var refusal = Assert.Throws<ArgumentException>(() => new YeelightClient(new YeelightClientOptions { AllowedDeviceIds = ["0x1", null!] }));
+
+            Assert.Equal("AllowedDeviceIds", refusal.ParamName);
+        }
+
+        [Fact]
+        public void NoIdsAtAll_AreAcceptedAndMeanThatNoLightIsTaken()
+        {
+            Construct(new YeelightClientOptions { AllowedDeviceIds = [] });
         }
 
         [Theory]

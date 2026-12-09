@@ -146,7 +146,8 @@ A value that cannot be used throws an `ArgumentOutOfRangeException` when the cli
 a `KeepAliveInterval` below zero, any of these three longer than about 49 days, a
 [`CommandsPerMinute`](xref:Yeelight.YeelightClientOptions.CommandsPerMinute), a [`SearchBurst`](xref:Yeelight.YeelightClientOptions.SearchBurst) or a
 [`MaxDevices`](xref:Yeelight.YeelightClientOptions.MaxDevices) below 1, and a [`DiscoveryPort`](xref:Yeelight.YeelightClientOptions.DiscoveryPort) outside
-1 to 65535.
+1 to 65535. An [`AllowedDeviceIds`](xref:Yeelight.YeelightClientOptions.AllowedDeviceIds) that holds an id that is empty or longer than 64 characters throws an
+`ArgumentException`.
 
 ## The limits of a light
 
@@ -209,7 +210,7 @@ client: the exception is caught and the message is lost. The message of a light 
 
 | Level | What is logged |
 | --- | --- |
-| Debug | Every message that is sent to a light (`Sending: ...`) and every message that is received (`Received: ...`). A message that is not understood (a line that is not an answer is ignored with this message, and its command ends with `Timeout`). A connection that ended, a problem with it and the wait before the next attempt. A search that could not be sent from an address, and an address that could not be used. What could not be read after connecting, and music mode that could not be switched off on the control connection. |
+| Debug | Every message that is sent to a light (`Sending: ...`) and every message that is received (`Received: ...`); a message of more than 4096 characters (no light sends one, and a line can be 64 KiB) is cut, and says how many characters were left out. A message that is not understood (a line that is not an answer is ignored with this message, and its command ends with `Timeout`). A connection that ended, a problem with it and the wait before the next attempt. A search that could not be sent from an address, and an address that could not be used. What could not be read after connecting, and music mode that could not be switched off on the control connection. An announcement of a light that is not one of the [`AllowedDeviceIds`](xref:Yeelight.YeelightClientOptions.AllowedDeviceIds). |
 | Information | A light that was found, a connection that was made and one that ended, a light that stopped answering the keep-alive, the network addresses that changed (the sockets of the search are made again), and music mode that is on. |
 | Warning | A search or the listening that failed (it is tried again) or took too long to stop, a message that could not be handled, network addresses that are not known, a location that cannot be used, an announcement that puts a connected light at another address (it is ignored, and this is logged once for each address), a state report or an answer that could not be taken over, a read of the properties after connecting that failed in an unexpected way, 1000 notifications that are waiting, and a client that has [`MaxDevices`](xref:Yeelight.YeelightClientOptions.MaxDevices) lights. |
 | Error | A handler of an event that threw an exception, a notification that could not be delivered, and a dispatcher that stopped. |

@@ -8,10 +8,13 @@ namespace Yeelight
     /// </summary>
     /// <remarks>
     /// Nothing is checked here beyond what is needed to keep the state sound: a value that a light reports and that is not one (text where a
-    /// number is, a number out of range) is ignored, and the state keeps what it had.
+    /// number is, a number out of range, a flow that is longer than any light has) is ignored, and the state keeps what it had.
     /// </remarks>
     internal sealed class LightState
     {
+        /// <summary>The longest <c>flow_params</c> that the state keeps, in characters.</summary>
+        internal const int MaxFlowParametersLength = 4096;
+
         private bool _isOn;
         private int _brightness;
         private ColorMode _colorMode = ColorMode.Rgb;
@@ -91,7 +94,10 @@ namespace Yeelight
                         _ => null,
                     };
                 case YeelightProperties.FlowParams:
-                    return Change(ref this._flowParameters, value, nameof(YeelightLight.FlowParameters));
+                    // A flow of a light is a few hundred characters; what is longer than any light has is not a flow, and a message can be 64 KiB.
+                    return value.Length <= MaxFlowParametersLength
+                        ? Change(ref this._flowParameters, value, nameof(YeelightLight.FlowParameters))
+                        : null;
                 default:
                     handled = false;
                     return null;

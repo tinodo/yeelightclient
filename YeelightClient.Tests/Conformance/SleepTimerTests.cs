@@ -1,6 +1,7 @@
 namespace Yeelight.Tests.Conformance
 {
     using System;
+    using System.Linq;
     using System.Threading.Tasks;
     using Xunit;
     using Yeelight.Tests.TestSupport;
@@ -35,7 +36,12 @@ namespace Yeelight.Tests.Conformance
         [InlineData("""[{"type":0,"delay":1.5}]""")]
         [InlineData("""["ok"]""")]
         [InlineData("[1,null,true,[]]")]
-        public async Task AnAnswerWithoutADelay_IsNoTimer(string result)
+        [InlineData("""[{"type":0,"delay":-1,"mix":0}]""")]
+        [InlineData("""[{"type":0,"delay":-2147483648}]""")]
+        [InlineData("""[{"type":0,"delay":"-5"}]""")]
+        [InlineData("""[{"type":0,"delay":1073741824}]""")]
+        [InlineData("""[{"type":0,"delay":2147483647}]""")]
+        public async Task AnAnswerWithoutADelay_OrWithOneThatIsNotANumberOfMinutes_IsNoTimer(string result)
         {
             var timer = await AskAsync(result);
 
@@ -49,11 +55,27 @@ namespace Yeelight.Tests.Conformance
         [InlineData("""[{"delay":3},{"delay":9}]""", 3)]
         [InlineData("""[{"mix":0},{"delay":4}]""", 4)]
         [InlineData("""[{"type":0,"delay":60,"mix":0}]""", 60)]
+        [InlineData("""[{"delay":0}]""", 0)]
+        [InlineData("""[{"delay":-1},{"delay":11}]""", 11)]
+        [InlineData("""[{"delay":1073741823}]""", 1073741823)]
         public async Task TheFirstTimerWithADelay_IsTheTimer(string result, int minutes)
         {
             var timer = await AskAsync(result);
 
             Assert.Equal(TimeSpan.FromMinutes(minutes), timer);
+        }
+
+        [Fact]
+        public async Task ATimerThatCanBeSet_CanBeReadBack_AndOneThatCannotBeReadCannotBeSet()
+        {
+            await using var h = await Wire.StartAsync();
+            var longest = TimeSpan.FromMinutes(1_073_741_823);
+
+            await h.Device.SetSleepTimerAsync(longest);
+
+            Wire.Matches(h.Bulb.RequestsOf("cron_add").Single(), "cron_add", "[0,1073741823]");
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => h.Device.SetSleepTimerAsync(longest + TimeSpan.FromMinutes(1)));
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => h.Device.SetSleepTimerAsync(TimeSpan.FromMinutes(int.MaxValue)));
         }
 
         [Fact]

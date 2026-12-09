@@ -10,6 +10,7 @@ namespace Yeelight.Tests.Regression
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Microsoft.Extensions.Logging;
     using Microsoft.Extensions.Logging.Abstractions;
     using Yeelight.Tests.TestSupport;
     using Xunit;
@@ -416,6 +417,64 @@ namespace Yeelight.Tests.Regression
         }
 
         [Fact]
+        public async Task ACommandThatIsCancelledBeforeItIsWritten_DoesNotCostTheNextCommandItsTurn()
+        {
+            await using var bulb = new SimulatedBulb();
+
+            // One command at once, and then one a second: a command that takes the only token and is cancelled while another command is writing
+            // never reached the light, so the light never counted it.
+            await using var connection = await Connections.ConnectedAsync(bulb.ControlPort, Connections.Fast(perMinute: 60, burst: 1, rateLimitWait: TimeSpan.FromMilliseconds(100)));
+            var writeLock = (SemaphoreSlim)Field(connection, "_writeLock");
+            var pending = (System.Collections.ICollection)Field(connection, "_pending");
+            await writeLock.WaitAsync();
+            using var cancellation = new CancellationTokenSource();
+
+            var blocked = connection.SendAsync("get_prop", ["power"], cancellation.Token);
+            await Wait.UntilAsync(() => pending.Count == 1, "the command to have its turn and to wait for the write");
+            cancellation.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => blocked);
+            writeLock.Release();
+
+            var next = await connection.SendAsync("get_prop", ["power"]);
+
+            Assert.True(next.Success, $"The next command was refused: {next.Error?.Message}");
+            Assert.Single(bulb.RequestsOf("get_prop"));
+        }
+
+        [Fact]
+        public async Task WaitForDeviceAsync_DoesNotHandOutALightThatWasForgottenAfterItWasAdded()
+        {
+            var logger = new BlockingLogger(message => message.StartsWith("Found ", StringComparison.Ordinal));
+            await using var client = TestClients.Create(new YeelightClientOptions { AutoConnect = false, RefreshOnConnect = false }, logger);
+            var waiting = client.WaitForDeviceAsync("0x1", TimeSpan.FromSeconds(1));
+
+            // The light is in the list, and the client has not told the ones that wait for it: that comes after the line of the log.
+            var adding = Task.Run(() => client.Apply(Announcements.Of("0x1", Announcements.LocationOf(FreePort.Tcp()))));
+            await logger.Blocked.WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.True(await client.RemoveDeviceAsync(Assert.Single(client.Devices)));
+            logger.Release();
+            await adding;
+
+            await Assert.ThrowsAsync<TimeoutException>(() => waiting);
+            Assert.Empty(client.Devices);
+        }
+
+        [Fact]
+        public async Task ALineOf60KiBThatAnswersACommand_IsLoggedCut_AndTheCommandStillSucceeds()
+        {
+            await using var harness = await Harness.StartAsync(options: port => Options(port));
+            var hostile = new string('x', 60_000);
+            harness.Bulb.ReplyOverride = request => request.Method == "toggle" ? new[] { $"{{\"id\":{request.Id},\"result\":[\"{hostile}\"]}}" } : null;
+
+            var result = await harness.Device.SendCommandAsync("toggle");
+
+            Assert.True(result.Success);
+            var logged = harness.Logger.Entries.Where(entry => entry.Message.Contains("Received:", StringComparison.Ordinal)).ToList();
+            Assert.Contains(logged, entry => entry.Message.Contains("more characters]", StringComparison.Ordinal));
+            Assert.All(harness.Logger.Entries, entry => Assert.True(entry.Message.Length < TextLimits.MaxLoggedLength + 256, $"A line of the log has {entry.Message.Length} characters."));
+        }
+
+        [Fact]
         public void TheNumbersThatSendCommandAsyncTakes_AreAllTheNumbersOfTheFramework()
         {
             (object Value, string Json)[] cases =
@@ -434,6 +493,38 @@ namespace Yeelight.Tests.Regression
         private enum LongEnum : long
         {
             Big = 5_000_000_000,
+        }
+
+        private static object Field(object instance, string name)
+        {
+            var info = instance.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException($"{instance.GetType().Name} has no field '{name}' any more: update this test.");
+            return info.GetValue(instance) ?? throw new InvalidOperationException($"The field '{name}' is empty.");
+        }
+
+        /// <summary>A logger that stops in the line that the test names, until it is let go: to hold a thread at an exact place.</summary>
+        private sealed class BlockingLogger(Func<string, bool> stopAt) : ILogger<YeelightClient>
+        {
+            private readonly ManualResetEventSlim _release = new(false);
+            private readonly TaskCompletionSource _blocked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public Task Blocked => this._blocked.Task;
+
+            public void Release() => this._release.Set();
+
+            public IDisposable? BeginScope<TState>(TState state)
+                where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                if (stopAt(formatter(state, exception)))
+                {
+                    this._blocked.TrySetResult();
+                    this._release.Wait(TimeSpan.FromSeconds(30));
+                }
+            }
         }
 
         private static int SwitchedOff(SimulatedBulb bulb)

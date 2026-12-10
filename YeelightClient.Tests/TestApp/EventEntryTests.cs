@@ -6,9 +6,9 @@ namespace Yeelight.Tests.TestApp
     using System.Linq;
     using System.Text.Json;
     using System.Threading.Tasks;
-    using Yeelight.Tests.TestSupport;
-    using Yeelight.TestApp.Services;
     using Xunit;
+    using Yeelight.TestApp.Services;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>The events page of the test app: what an event is made of, how it is filtered and exported, and that the store of the events is bounded.</summary>
     public sealed class EventEntryTests : IDisposable

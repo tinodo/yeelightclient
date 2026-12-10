@@ -9,8 +9,8 @@ namespace Yeelight.Tests.Integration
     using System.Text;
     using System.Text.Json;
     using System.Threading.Tasks;
-    using Yeelight.Tests.TestSupport;
     using Xunit;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>
     /// Music mode: the light connects to this computer, and takes the commands that it is sent over that connection without a limit on their

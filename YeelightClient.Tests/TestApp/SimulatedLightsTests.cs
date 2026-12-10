@@ -4,9 +4,9 @@ namespace Yeelight.Tests.TestApp
     using System.Linq;
     using System.Net;
     using System.Threading.Tasks;
-    using Yeelight.Tests.TestSupport;
-    using Yeelight.TestApp.Services;
     using Xunit;
+    using Yeelight.TestApp.Services;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>The lights that the test app simulates for people who have none at hand: they exist only on the loopback.</summary>
     public sealed class SimulatedLightsTests

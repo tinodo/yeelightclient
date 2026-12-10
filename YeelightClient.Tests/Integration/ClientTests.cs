@@ -9,8 +9,8 @@ namespace Yeelight.Tests.Integration
     using System.Threading;
     using System.Threading.Tasks;
     using Microsoft.Extensions.Logging;
-    using Yeelight.Tests.TestSupport;
     using Xunit;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>
     /// The list of lights that a client keeps: one light for every id, however and however often it is announced, the lights that it finds and

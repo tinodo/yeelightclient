@@ -1,8 +1,8 @@
 namespace Yeelight.Tests.TestApp
 {
     using System.Net;
-    using Yeelight.TestApp.Services;
     using Xunit;
+    using Yeelight.TestApp.Services;
 
     /// <summary>The address of this computer that a light in music mode connects to.</summary>
     public sealed class LocalNetworkTests

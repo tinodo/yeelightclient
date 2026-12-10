@@ -3,8 +3,8 @@ namespace Yeelight.Tests.TestApp
     using System;
     using System.Linq;
     using System.Threading.Tasks;
-    using Yeelight.TestApp.Services;
     using Xunit;
+    using Yeelight.TestApp.Services;
 
     /// <summary>The bounded lists that hold the log and the events of the test app: they never grow past their capacity, and they number what they hold.</summary>
     public sealed class BoundedBufferTests

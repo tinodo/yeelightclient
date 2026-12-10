@@ -3,8 +3,8 @@ namespace Yeelight.Tests.TestApp
     using System;
     using System.Linq;
     using System.Reflection;
-    using Yeelight.TestApp.Services;
     using Xunit;
+    using Yeelight.TestApp.Services;
 
     /// <summary>The version of the library, as the Help page shows it.</summary>
     public sealed class VersionInfoTests

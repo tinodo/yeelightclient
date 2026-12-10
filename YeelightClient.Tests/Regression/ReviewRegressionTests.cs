@@ -12,8 +12,8 @@ namespace Yeelight.Tests.Regression
     using System.Threading.Tasks;
     using Microsoft.Extensions.Logging;
     using Microsoft.Extensions.Logging.Abstractions;
-    using Yeelight.Tests.TestSupport;
     using Xunit;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>
     /// What an independent review of the library found, kept from coming back: each of these fails on the code that had the defect.

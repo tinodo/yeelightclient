@@ -7,8 +7,8 @@ namespace Yeelight.Tests.Integration
     using System.Net;
     using System.Text.Json;
     using System.Threading.Tasks;
-    using Yeelight.Tests.TestSupport;
     using Xunit;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>
     /// The whole way, from the API to the wire and back, against a simulated light.

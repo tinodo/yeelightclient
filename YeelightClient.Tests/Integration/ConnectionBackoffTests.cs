@@ -5,8 +5,8 @@ namespace Yeelight.Tests.Integration
     using System.Diagnostics;
     using System.Linq;
     using System.Threading.Tasks;
-    using Yeelight.Tests.TestSupport;
     using Xunit;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>
     /// How long the connection waits between two attempts to reach a light that is gone: the wait grows with every failure, up to a limit, and

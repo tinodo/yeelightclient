@@ -39,8 +39,7 @@ namespace Yeelight.TestApp.Models
         public static IReadOnlyList<ProtocolMethod> Methods { get; } = Build();
 
         /// <summary>Gets the properties that a light reports.</summary>
-        public static IReadOnlyList<ProtocolProperty> Properties { get; } =
-        [
+        public static IReadOnlyList<ProtocolProperty> Properties { get; } = (ProtocolProperty[])[
             new("power", "Whether the main light is on: on or off."),
             new("bright", "The brightness of the main light, a percentage from 1 to 100."),
             new("ct", "The colour temperature of the main light in kelvin (1700 to 6500 on most lights); only what is shown when the colour mode is 2."),
@@ -67,10 +66,10 @@ namespace Yeelight.TestApp.Models
         ];
 
         /// <summary>Gets the names of the methods, for a list to choose from.</summary>
-        public static IReadOnlyList<string> MethodNames { get; } = [.. Methods.Select(method => method.Name)];
+        public static IReadOnlyList<string> MethodNames { get; } = Methods.Select(method => method.Name).ToArray();
 
         /// <summary>Gets the names of the properties, for <c>get_prop</c>.</summary>
-        public static IReadOnlyList<string> PropertyNames { get; } = [.. Properties.Select(property => property.Name)];
+        public static IReadOnlyList<string> PropertyNames { get; } = Properties.Select(property => property.Name).ToArray();
 
         /// <summary>Finds a method.</summary>
         /// <param name="name">The name of the method, as it is sent.</param>
@@ -85,32 +84,32 @@ namespace Yeelight.TestApp.Models
             const string Effect = "effect (sudden or smooth), duration (ms, 30 or more, only for smooth)";
             var main = new List<ProtocolMethod>
             {
-                new("get_prop", "Read", "one or more property names", "Reads properties. The answer has one value per name, in the same order, and an empty text for a name that the light does not know.", ["[\"power\", \"bright\", \"ct\"]"]),
+                new("get_prop", "Read", "one or more property names", "Reads properties. The answer has one value per name, in the same order, and an empty text for a name that the light does not know.", (string[])["[\"power\", \"bright\", \"ct\"]"]),
 
-                new("set_power", "Power", "power (on or off), " + Effect + ", mode (optional, 0 to 5)", "Switches the light on or off. The optional mode switches on in a mode: 0 normal, 1 colour temperature, 2 colour, 3 hue and saturation, 4 colour flow, 5 night light.", ["[\"on\", \"smooth\", 500]", "[\"off\", \"sudden\", 0]", "[\"on\", \"smooth\", 500, 2]"]),
-                new("toggle", "Power", "none", "Switches the light off when it is on, and on when it is off.", ["[]"]),
-                new("dev_toggle", "Power", "none", "Does the same as toggle for the main light and the background light together.", ["[]"]),
-                new("set_default", "Power", "none", "Saves the state that the light is in now, as the state that it starts in when it gets power.", ["[]"], NeedsPower: true),
+                new("set_power", "Power", "power (on or off), " + Effect + ", mode (optional, 0 to 5)", "Switches the light on or off. The optional mode switches on in a mode: 0 normal, 1 colour temperature, 2 colour, 3 hue and saturation, 4 colour flow, 5 night light.", (string[])["[\"on\", \"smooth\", 500]", "[\"off\", \"sudden\", 0]", "[\"on\", \"smooth\", 500, 2]"]),
+                new("toggle", "Power", "none", "Switches the light off when it is on, and on when it is off.", (string[])["[]"]),
+                new("dev_toggle", "Power", "none", "Does the same as toggle for the main light and the background light together.", (string[])["[]"]),
+                new("set_default", "Power", "none", "Saves the state that the light is in now, as the state that it starts in when it gets power.", (string[])["[]"], NeedsPower: true),
 
-                new("set_bright", "Colour and brightness", "brightness (1 to 100), " + Effect, "Sets the brightness, a percentage.", ["[50, \"smooth\", 500]"], NeedsPower: true),
-                new("set_ct_abx", "Colour and brightness", "colour temperature (1700 to 6500 K), " + Effect, "Shows white light of a colour temperature, and puts the light in colour temperature mode.", ["[4000, \"smooth\", 500]"], NeedsPower: true),
-                new("set_rgb", "Colour and brightness", "colour (0 to 16777215), " + Effect, "Shows a colour, given as red times 65536 plus green times 256 plus blue.", ["[16711680, \"smooth\", 500]"], NeedsPower: true),
-                new("set_hsv", "Colour and brightness", "hue (0 to 359), saturation (0 to 100), " + Effect, "Shows a colour given by its hue and saturation.", ["[120, 100, \"smooth\", 500]"], NeedsPower: true),
-                new("set_adjust", "Colour and brightness", "action (increase, decrease or circle), property (bright, ct or color)", "Takes one step in a property without knowing what it is now. The colour only takes circle.", ["[\"increase\", \"bright\"]", "[\"circle\", \"color\"]"]),
-                new("adjust_bright", "Colour and brightness", "percentage (-100 to 100), duration (ms)", "Changes the brightness by a percentage of what it is now.", ["[-20, 500]"]),
-                new("adjust_ct", "Colour and brightness", "percentage (-100 to 100), duration (ms)", "Changes the colour temperature by a percentage of what it is now.", ["[20, 500]"]),
-                new("adjust_color", "Colour and brightness", "percentage (-100 to 100), duration (ms)", "Moves the colour on; the light ignores the percentage.", ["[20, 500]"]),
+                new("set_bright", "Colour and brightness", "brightness (1 to 100), " + Effect, "Sets the brightness, a percentage.", (string[])["[50, \"smooth\", 500]"], NeedsPower: true),
+                new("set_ct_abx", "Colour and brightness", "colour temperature (1700 to 6500 K), " + Effect, "Shows white light of a colour temperature, and puts the light in colour temperature mode.", (string[])["[4000, \"smooth\", 500]"], NeedsPower: true),
+                new("set_rgb", "Colour and brightness", "colour (0 to 16777215), " + Effect, "Shows a colour, given as red times 65536 plus green times 256 plus blue.", (string[])["[16711680, \"smooth\", 500]"], NeedsPower: true),
+                new("set_hsv", "Colour and brightness", "hue (0 to 359), saturation (0 to 100), " + Effect, "Shows a colour given by its hue and saturation.", (string[])["[120, 100, \"smooth\", 500]"], NeedsPower: true),
+                new("set_adjust", "Colour and brightness", "action (increase, decrease or circle), property (bright, ct or color)", "Takes one step in a property without knowing what it is now. The colour only takes circle.", (string[])["[\"increase\", \"bright\"]", "[\"circle\", \"color\"]"]),
+                new("adjust_bright", "Colour and brightness", "percentage (-100 to 100), duration (ms)", "Changes the brightness by a percentage of what it is now.", (string[])["[-20, 500]"]),
+                new("adjust_ct", "Colour and brightness", "percentage (-100 to 100), duration (ms)", "Changes the colour temperature by a percentage of what it is now.", (string[])["[20, 500]"]),
+                new("adjust_color", "Colour and brightness", "percentage (-100 to 100), duration (ms)", "Moves the colour on; the light ignores the percentage.", (string[])["[20, 500]"]),
 
-                new("start_cf", "Effects", "count (0 is for ever), action (0 recover, 1 stay, 2 turn off), flow (text)", "Starts a colour flow. The flow is text of steps, four numbers each: duration in ms, mode (1 colour, 2 colour temperature, 7 sleep), value, brightness.", ["[4, 0, \"1000,2,2700,100,500,1,255,10\"]"], NeedsPower: true),
-                new("stop_cf", "Effects", "none", "Stops the colour flow that is running.", ["[]"]),
-                new("set_scene", "Effects", "class (color, hsv, ct, cf or auto_delay_off), and the values of that class", "Sets a state directly, switching the light on first when it is off: colour and brightness, hue and saturation and brightness, colour temperature and brightness, a colour flow, or a brightness with a time after which the light switches off.", ["[\"hsv\", 300, 70, 100]", "[\"color\", 65280, 70]", "[\"ct\", 5400, 100]", "[\"cf\", 0, 0, \"500,2,5000,1\"]", "[\"auto_delay_off\", 50, 5]"]),
+                new("start_cf", "Effects", "count (0 is for ever), action (0 recover, 1 stay, 2 turn off), flow (text)", "Starts a colour flow. The flow is text of steps, four numbers each: duration in ms, mode (1 colour, 2 colour temperature, 7 sleep), value, brightness.", (string[])["[4, 0, \"1000,2,2700,100,500,1,255,10\"]"], NeedsPower: true),
+                new("stop_cf", "Effects", "none", "Stops the colour flow that is running.", (string[])["[]"]),
+                new("set_scene", "Effects", "class (color, hsv, ct, cf or auto_delay_off), and the values of that class", "Sets a state directly, switching the light on first when it is off: colour and brightness, hue and saturation and brightness, colour temperature and brightness, a colour flow, or a brightness with a time after which the light switches off.", (string[])["[\"hsv\", 300, 70, 100]", "[\"color\", 65280, 70]", "[\"ct\", 5400, 100]", "[\"cf\", 0, 0, \"500,2,5000,1\"]", "[\"auto_delay_off\", 50, 5]"]),
 
-                new("cron_add", "Timer", "type (0, switch off), minutes", "Starts the sleep timer: the light switches off after the minutes. A light has one.", ["[0, 15]"], NeedsPower: true),
-                new("cron_get", "Timer", "type (0)", "Reads the sleep timer: the answer has the minutes, or nothing when there is no timer.", ["[0]"]),
-                new("cron_del", "Timer", "type (0)", "Stops the sleep timer.", ["[0]"]),
+                new("cron_add", "Timer", "type (0, switch off), minutes", "Starts the sleep timer: the light switches off after the minutes. A light has one.", (string[])["[0, 15]"], NeedsPower: true),
+                new("cron_get", "Timer", "type (0)", "Reads the sleep timer: the answer has the minutes, or nothing when there is no timer.", (string[])["[0]"]),
+                new("cron_del", "Timer", "type (0)", "Stops the sleep timer.", (string[])["[0]"]),
 
-                new("set_music", "Device", "action (1 on, 0 off), host, port", "Puts the light in music mode: it connects to the host and the port, and takes commands from that connection without a limit and without answering. Off ends it.", ["[0]", "[1, \"192.168.1.20\", 54321]"]),
-                new("set_name", "Device", "name (64 bytes at most)", "Stores a name on the light.", ["[\"my_bulb\"]"]),
+                new("set_music", "Device", "action (1 on, 0 off), host, port", "Puts the light in music mode: it connects to the host and the port, and takes commands from that connection without a limit and without answering. Off ends it.", (string[])["[0]", "[1, \"192.168.1.20\", 54321]"]),
+                new("set_name", "Device", "name (64 bytes at most)", "Stores a name on the light.", (string[])["[\"my_bulb\"]"]),
             };
 
             var background = new List<ProtocolMethod>();

@@ -48,6 +48,15 @@ jobs:
         with:
           global-json-file: global.json
 
+      # The pin is exact on the runner: see "The .NET SDK is pinned" in CONTRIBUTING.md (the image has newer patches of the SDK than the pin).
+      - name: Use exactly the pinned SDK
+        shell: bash
+        run: |
+          sed -i.bak 's/"rollForward": *"[A-Za-z]*"/"rollForward": "disable"/' global.json
+          rm global.json.bak
+          grep -q '"rollForward": "disable"' global.json
+          dotnet --version
+
       - name: Restore
         run: dotnet restore YeelightClient.Tests/YeelightClient.Tests.csproj
 
@@ -99,6 +108,15 @@ jobs:
         with:
           global-json-file: global.json
 
+      # The pin is exact on the runner: see "The .NET SDK is pinned" in CONTRIBUTING.md (the image has newer patches of the SDK than the pin).
+      - name: Use exactly the pinned SDK
+        shell: bash
+        run: |
+          sed -i.bak 's/"rollForward": *"[A-Za-z]*"/"rollForward": "disable"/' global.json
+          rm global.json.bak
+          grep -q '"rollForward": "disable"' global.json
+          dotnet --version
+
       - name: Restore
         run: dotnet restore YeelightClient/YeelightClient.csproj
 
@@ -145,6 +163,15 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+
+      # The pin is exact on the runner: see "The .NET SDK is pinned" in CONTRIBUTING.md (the image has newer patches of the SDK than the pin).
+      - name: Use exactly the pinned SDK
+        shell: bash
+        run: |
+          sed -i.bak 's/"rollForward": *"[A-Za-z]*"/"rollForward": "disable"/' global.json
+          rm global.json.bak
+          grep -q '"rollForward": "disable"' global.json
+          dotnet --version
 
       - name: Publish
         run: >

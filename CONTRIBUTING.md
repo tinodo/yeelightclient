@@ -221,14 +221,20 @@ for it (a security update still is, see `.github/dependabot.yml`), and a test fa
 (`gh api repos/NuGet/NuGetGallery/contents/Directory.Packages.props -H "Accept: application/vnd.github.raw"` shows it), raise the version in
 `YeelightClient.Tests/YeelightClient.Tests.csproj` and in `ReadmeTests`, and run those tests.
 
-**The .NET SDK is pinned.** `global.json` names one exact SDK (for example `10.0.405`), and every workflow installs it with
-`actions/setup-dotnet` (`global-json-file: global.json`), so the SDK that built a release is the one of its commit, and CI tests with the SDK that
-releases are built with. Dependabot (the `dotnet-sdk` entry of `.github/dependabot.yml`) proposes a newer SDK of the same major version through a pull request,
-with the same cooldown as the packages. Moving to the SDK of another major version goes with a move to another .NET release, which is a decision.
-The `rollForward` of `global.json` is `major` on purpose: it uses the pinned SDK (or a later patch of its feature band) when it is installed, which is what
-a workflow has just installed, and rolls forward to the next higher SDK only when that one is missing, which is what lets a development machine with a newer SDK
-build the repository. `latestMajor` would use the highest SDK that is installed, also on a runner whose image has a newer SDK than the pinned one, and so would pin
-nothing ([the documentation of `rollForward`](https://learn.microsoft.com/dotnet/core/tools/global-json#rollforward)).
+**The .NET SDK is pinned.** `global.json` names one exact SDK (for example `10.0.405`). Every job of every workflow installs it with `actions/setup-dotnet`
+(`global-json-file: global.json`), and the step after it, *Use exactly the pinned SDK*, sets `rollForward` to `disable` in the copy of `global.json` in the
+workspace of the job, so that the pinned SDK is the only one that is used, on every runner. The images of the runners have other SDKs on them (on 2026-12-10: the
+10.0.1xx to 10.0.4xx SDKs, and SDK 11.0.100 of the next .NET release), and a newer patch of the pinned feature band will be there before the pull request that raises
+the pin (a release has to be a week old before Dependabot proposes it): without that step the build would use one of them, and the SDK that built a release would not
+be the one of its commit. Dependabot (the `dotnet-sdk` entry of `.github/dependabot.yml`) proposes a newer SDK of the same major version through a pull request, with
+the same cooldown as the packages, and the Docs workflow runs for it as well. Moving to the SDK of another major version goes with a move to another .NET release,
+which is a decision.
+
+The `rollForward` in the file itself is `major`, for development machines: it uses the pinned SDK (or a later patch of its feature band) when it is installed, and
+rolls forward to the next higher SDK only when it is missing, so a machine with a newer SDK builds the repository as well. `latestMajor` would use the highest SDK
+that is installed, and so would pin nothing ([the documentation of `rollForward`](https://learn.microsoft.com/dotnet/core/tools/global-json#rollforward)).
+`tools/test_sdk_pin.py`, which CI runs with the other tests of the tooling, fails when `rollForward` is a policy that uses the highest installed SDK, when a setup of
+the SDK in a workflow is not followed by the step that makes it exact, when a workflow names a version of its own, and when Dependabot no longer watches the pin.
 
 **There are no NuGet lock files, on purpose.** A `packages.lock.json` pins the hash of every package that a restore resolves, and CI could then restore with
 `--locked-mode`. Here it would fail every SDK update, and every update of a package that the SDK adds by itself: with `IsAotCompatible` the SDK adds

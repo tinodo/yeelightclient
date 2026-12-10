@@ -166,10 +166,14 @@ and cross-reference with `<see cref="…"/>`. When a change alters how the libra
 
 ## Pull requests
 
-- The checks of `main` must pass before a PR can be merged: *Build & Test* on Ubuntu, Windows and macOS, *Build Test App (WinUI 3)*, *CodeQL* and
+- The checks of `main` must pass before a PR can be merged: *Build & Test* on Ubuntu and Windows, *Build Test App (WinUI 3)*, *CodeQL* and
   *Pack (single assembly)*, on a branch that is up to date with `main`. Every conversation on the pull request, the comments of the Copilot
-  review included, has to be resolved. The other checks (the docs build, the dependency review) are not required, but read them: they are
-  there for a reason.
+  review included, has to be resolved. The other checks (macOS, the docs build, the dependency review) are not required, but read them: they are
+  there for a reason. The macOS job is the one to look at after a change of the networking code: the library once failed there and nowhere
+  else. It is not required on purpose: the macOS arm64 runners of GitHub are short of capacity (on 2026-12-10 a job waited ten to fifteen minutes for
+  a runner, and two in a row were cancelled with "The job was not acquired by Runner of type hosted"), and a required check that depends on that would
+  hold up every merge for a reason that has nothing to do with the change. The run of `main` after a merge has it as well; start it again when it was
+  cancelled.
 - GitHub Copilot automatically reviews pull requests in this repository; please address or respond to its comments.
 - Describe what changed and why; link the related issue if any.
 
@@ -202,8 +206,8 @@ what the dependency graph of GitHub lists, and that does not include the DocFX t
 proposes its new releases, but this review does not check them for vulnerabilities, so read the release notes of a DocFX update (it builds the site, and
 nothing of it ships in the package). Nor does it find a vulnerability in an action: GitHub documents that its alerts for actions are only
 generated for actions that use semantic versioning, not SHA versioning, and the actions here are pinned to a commit (see above), so read the
-release notes of an update of an action too (the pinning stays: it is what keeps a moved tag out). The review is advisory: it is not one of the
-required checks of `main`, because it needs the dependency data that GitHub computes after a push (the workflow
+release notes of an update of an action too (the pinning stays: it is what keeps a moved tag out). The review is advisory, like the macOS
+job: it is not one of the required checks of `main`, because it needs the dependency data that GitHub computes after a push (the workflow
 waits for it for up to three minutes), and a check that waits for a service should not be able to hold up every merge. Read what it says
 before you merge a pull request that it failed.
 

@@ -322,6 +322,21 @@ namespace Yeelight.Tests.Unit
             Assert.Equal("not a flow", state.FlowParameters);
         }
 
+        [Fact]
+        public void FlowParameters_UpToTheLongestFlowAreKept_AndLongerOnesAreIgnored()
+        {
+            var state = new LightState();
+            var longest = new string('1', LightState.MaxFlowParametersLength);
+
+            Assert.Equal("FlowParameters", Apply(state, "flow_params", longest));
+            Assert.Equal(longest, state.FlowParameters);
+
+            // A light does not have such a flow, and a device that is not a light can send 64 KiB: the state keeps what it had.
+            Assert.Null(Apply(state, "flow_params", longest + "1"));
+            Assert.Null(Apply(state, "flow_params", new string('1', 60_000)));
+            Assert.Equal(longest, state.FlowParameters);
+        }
+
         [Theory]
         [InlineData("foo")]
         [InlineData("")]

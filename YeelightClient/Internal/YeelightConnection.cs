@@ -298,17 +298,22 @@ namespace Yeelight
             }
             while (!this._pending.TryAdd(id, pending));
 
+            // The token that the command took is only spent when the command is written: one that is cancelled while it waits for the write
+            // (another command is writing), or that fails before it, was never counted by the light and gives its token back.
+            var written = false;
             try
             {
                 var request = YeelightProtocol.BuildRequest(id, method, parameters);
                 if (this._logger.IsEnabled(LogLevel.Debug))
                 {
-                    this._logger.LogDebug("{Light}: Sending: {Message}", this._name, Encoding.UTF8.GetString(request).TrimEnd());
+                    this._logger.LogDebug("{Light}: Sending: {Message}", this._name, TextLimits.ForLog(Encoding.UTF8.GetString(request).TrimEnd()));
                 }
 
                 await this._writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
                 try
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    written = true;
                     await live.Stream.WriteAsync(request, cancellationToken).ConfigureAwait(false);
                 }
                 finally
@@ -334,6 +339,10 @@ namespace Yeelight
             finally
             {
                 this._pending.TryRemove(id, out _);
+                if (!written)
+                {
+                    this._limiter.Refund();
+                }
             }
         }
 
@@ -557,7 +566,7 @@ namespace Yeelight
         {
             if (this._logger.IsEnabled(LogLevel.Debug))
             {
-                this._logger.LogDebug("{Light}: Received: {Message}", this._name, line);
+                this._logger.LogDebug("{Light}: Received: {Message}", this._name, TextLimits.ForLog(line));
             }
 
             if (!YeelightProtocol.TryParse(line, out var message))

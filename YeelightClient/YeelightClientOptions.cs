@@ -1,6 +1,8 @@
 namespace Yeelight
 {
     using System;
+    using System.Collections.Frozen;
+    using System.Collections.Generic;
 
     /// <summary>
     /// The settings of a <see cref="YeelightClient"/>.
@@ -83,6 +85,16 @@ namespace Yeelight
         /// </summary>
         public int MaxDevices { get; init; } = 1000;
 
+        /// <summary>
+        /// Gets the ids of the only lights that the client takes, or <c>null</c> (the default) for every light that announces itself (an empty
+        /// list takes none). The protocol has no authentication, so anyone on the network can announce a light: a client that knows its
+        /// lights can name them, and the announcements of other lights are then ignored (they are not added, and are not connected to). An id
+        /// is as a light tells it, for example <c>0x000000000015243f</c> (the case does not matter). This narrows <i>which</i> lights are
+        /// taken, not <i>who</i> answers for one: a light that is not connected yet can still be announced from another address by someone
+        /// who names its id.
+        /// </summary>
+        public IReadOnlyCollection<string>? AllowedDeviceIds { get; init; }
+
         internal void Validate()
         {
             ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(this.CommandTimeout, TimeSpan.Zero, nameof(this.CommandTimeout));
@@ -96,6 +108,22 @@ namespace Yeelight
             ArgumentOutOfRangeException.ThrowIfLessThan(this.DiscoveryPort, 1, nameof(this.DiscoveryPort));
             ArgumentOutOfRangeException.ThrowIfGreaterThan(this.DiscoveryPort, 65535, nameof(this.DiscoveryPort));
             ArgumentOutOfRangeException.ThrowIfLessThan(this.MaxDevices, 1, nameof(this.MaxDevices));
+            if (this.AllowedDeviceIds is { } allowed)
+            {
+                foreach (var id in allowed)
+                {
+                    if (string.IsNullOrWhiteSpace(id) || id.Length > DeviceAnnouncement.MaxIdLength)
+                    {
+                        throw new ArgumentException($"An id of a light in {nameof(this.AllowedDeviceIds)} is text of one to {DeviceAnnouncement.MaxIdLength} characters.", nameof(this.AllowedDeviceIds));
+                    }
+                }
+            }
+        }
+
+        /// <summary>The ids that the client takes (the case does not matter), copied: the options are read once, when the client is made. <c>null</c> for every light.</summary>
+        internal FrozenSet<string>? CopyAllowedDeviceIds()
+        {
+            return this.AllowedDeviceIds?.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
         }
     }
 }

@@ -88,12 +88,20 @@ namespace Yeelight
             }
             catch (OperationCanceledException)
             {
-                lock (this._gate)
-                {
-                    this._tokens = Math.Min(this._capacity, this._tokens + 1);
-                }
-
+                this.Refund();
                 throw;
+            }
+        }
+
+        /// <summary>
+        /// Gives back the token of a command that did not go to the device: it was cancelled, or it failed, after it had its turn and before it
+        /// was written. The device never counted such a command, so it must not cost the next one its turn.
+        /// </summary>
+        public void Refund()
+        {
+            lock (this._gate)
+            {
+                this._tokens = Math.Min(this._capacity, this._tokens + 1);
             }
         }
 

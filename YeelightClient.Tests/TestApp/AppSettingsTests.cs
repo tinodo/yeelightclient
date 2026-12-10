@@ -148,6 +148,90 @@ namespace Yeelight.Tests.TestApp
         }
 
         [Theory]
+        [InlineData(nameof(AppSettings.CommandTimeoutSeconds), "1E-09")]
+        [InlineData(nameof(AppSettings.CommandTimeoutSeconds), "0.05")]
+        [InlineData(nameof(AppSettings.CommandTimeoutSeconds), "601")]
+        [InlineData(nameof(AppSettings.CommandTimeoutSeconds), "4294968")]
+        [InlineData(nameof(AppSettings.CommandTimeoutSeconds), "1000000000000")]
+        [InlineData(nameof(AppSettings.ConnectTimeoutSeconds), "1E-09")]
+        [InlineData(nameof(AppSettings.ConnectTimeoutSeconds), "4294968")]
+        [InlineData(nameof(AppSettings.ConnectTimeoutSeconds), "1000000000000")]
+        [InlineData(nameof(AppSettings.KeepAliveSeconds), "86401")]
+        [InlineData(nameof(AppSettings.KeepAliveSeconds), "4294968")]
+        [InlineData(nameof(AppSettings.KeepAliveSeconds), "1000000000000")]
+        [InlineData(nameof(AppSettings.CommandsPerMinute), "100001")]
+        [InlineData(nameof(AppSettings.CommandsPerMinute), "2147483647")]
+        [InlineData(nameof(AppSettings.SearchBurst), "21")]
+        [InlineData(nameof(AppSettings.SearchBurst), "2147483647")]
+        public void AValueThatTheSettingsDoNotAllowButThatBecomesAnOptionOfTheClient_IsReplacedWhenTheFileIsRead(string name, string json)
+        {
+            Directory.CreateDirectory(this._folder);
+            var path = Path.Combine(this._folder, "edited.json");
+            File.WriteAllText(path, $"{{ \"{name}\": {json} }}");
+
+            var loaded = AppSettings.Load(path);
+
+            // The file used to survive the reading of it and to fail when the client was made: the app then did not start.
+            Assert.Empty(loaded.Validate());
+            Assert.Equal(new AppSettings().Describe(), loaded.Describe());
+            using var client = new YeelightClient(loaded.ToClientOptions());
+        }
+
+        [Theory]
+        [InlineData(nameof(AppSettings.CommandTimeoutSeconds))]
+        [InlineData(nameof(AppSettings.ConnectTimeoutSeconds))]
+        [InlineData(nameof(AppSettings.KeepAliveSeconds))]
+        [InlineData(nameof(AppSettings.CommandsPerMinute))]
+        [InlineData(nameof(AppSettings.SearchBurst))]
+        public void TheLimitsOfTheSettings_AreInsideWhatTheClientTakes_AndOneMoreIsRefused(string name)
+        {
+            var (smallest, largest, tooSmall, tooLarge) = name switch
+            {
+                nameof(AppSettings.CommandTimeoutSeconds) or nameof(AppSettings.ConnectTimeoutSeconds)
+                    => (AppSettings.MinTimeoutSeconds, AppSettings.MaxTimeoutSeconds, AppSettings.MinTimeoutSeconds / 2, AppSettings.MaxTimeoutSeconds + 1),
+                nameof(AppSettings.KeepAliveSeconds) => (0, AppSettings.MaxKeepAliveSeconds, -1, AppSettings.MaxKeepAliveSeconds + 1),
+                nameof(AppSettings.CommandsPerMinute) => (1, AppSettings.MaxCommandsPerMinute, 0, AppSettings.MaxCommandsPerMinute + 1),
+                _ => (1, (double)AppSettings.MaxSearchBurst, 0, AppSettings.MaxSearchBurst + 1),
+            };
+
+            foreach (var value in new[] { smallest, largest })
+            {
+                var settings = Set(new AppSettings(), name, value);
+                Assert.Empty(settings.Validate());
+                using var client = new YeelightClient(settings.ToClientOptions());
+            }
+
+            foreach (var value in new[] { tooSmall, tooLarge })
+            {
+                Assert.Single(Set(new AppSettings(), name, value).Validate());
+            }
+        }
+
+        private static AppSettings Set(AppSettings settings, string name, double value)
+        {
+            switch (name)
+            {
+                case nameof(AppSettings.CommandTimeoutSeconds):
+                    settings.CommandTimeoutSeconds = value;
+                    break;
+                case nameof(AppSettings.ConnectTimeoutSeconds):
+                    settings.ConnectTimeoutSeconds = value;
+                    break;
+                case nameof(AppSettings.KeepAliveSeconds):
+                    settings.KeepAliveSeconds = value;
+                    break;
+                case nameof(AppSettings.CommandsPerMinute):
+                    settings.CommandsPerMinute = (int)value;
+                    break;
+                default:
+                    settings.SearchBurst = (int)value;
+                    break;
+            }
+
+            return settings;
+        }
+
+        [Theory]
         [InlineData(nameof(AppSettings.CommandTimeoutSeconds), 0.0)]
         [InlineData(nameof(AppSettings.CommandTimeoutSeconds), double.NaN)]
         [InlineData(nameof(AppSettings.ConnectTimeoutSeconds), -1.0)]

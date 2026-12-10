@@ -26,6 +26,21 @@ namespace Yeelight.TestApp.Services
     /// </summary>
     internal sealed class AppSettings
     {
+        /// <summary>The shortest time that the settings allow for a command or a connect, in seconds. A shorter one is rounded to nothing by a <see cref="TimeSpan"/>, or is no time for a light on a network to answer.</summary>
+        public const double MinTimeoutSeconds = 0.1;
+
+        /// <summary>The longest time that the settings allow for a command or a connect, in seconds. The client takes up to about 49 days; no test of a light needs more than ten minutes.</summary>
+        public const double MaxTimeoutSeconds = 600;
+
+        /// <summary>The longest keep-alive interval that the settings allow, in seconds (a day).</summary>
+        public const double MaxKeepAliveSeconds = 86_400;
+
+        /// <summary>The most commands a minute that the settings allow. A light accepts 60; more is for a simulator.</summary>
+        public const int MaxCommandsPerMinute = 100_000;
+
+        /// <summary>The most times that a search is sent in a burst that the settings allow.</summary>
+        public const int MaxSearchBurst = 20;
+
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
             WriteIndented = true,
@@ -169,29 +184,29 @@ namespace Yeelight.TestApp.Services
         public IReadOnlyList<string> Validate()
         {
             var problems = new List<string>();
-            if (!IsNumber(this.CommandTimeoutSeconds) || this.CommandTimeoutSeconds <= 0)
+            if (!IsBetween(this.CommandTimeoutSeconds, MinTimeoutSeconds, MaxTimeoutSeconds))
             {
-                problems.Add("The command timeout is a number of seconds that is more than zero.");
+                problems.Add(string.Create(CultureInfo.InvariantCulture, $"The command timeout is a number of seconds from {MinTimeoutSeconds} to {MaxTimeoutSeconds}."));
             }
 
-            if (!IsNumber(this.ConnectTimeoutSeconds) || this.ConnectTimeoutSeconds <= 0)
+            if (!IsBetween(this.ConnectTimeoutSeconds, MinTimeoutSeconds, MaxTimeoutSeconds))
             {
-                problems.Add("The connect timeout is a number of seconds that is more than zero.");
+                problems.Add(string.Create(CultureInfo.InvariantCulture, $"The connect timeout is a number of seconds from {MinTimeoutSeconds} to {MaxTimeoutSeconds}."));
             }
 
-            if (!IsNumber(this.KeepAliveSeconds) || this.KeepAliveSeconds < 0)
+            if (!IsBetween(this.KeepAliveSeconds, 0, MaxKeepAliveSeconds))
             {
-                problems.Add("The keep-alive interval is a number of seconds that is not negative (0 turns it off).");
+                problems.Add(string.Create(CultureInfo.InvariantCulture, $"The keep-alive interval is a number of seconds from 0 to {MaxKeepAliveSeconds} (0 turns it off)."));
             }
 
-            if (this.CommandsPerMinute < 1)
+            if (this.CommandsPerMinute is < 1 or > MaxCommandsPerMinute)
             {
-                problems.Add("Commands a minute is at least 1.");
+                problems.Add(string.Create(CultureInfo.InvariantCulture, $"Commands a minute is from 1 to {MaxCommandsPerMinute}."));
             }
 
-            if (this.SearchBurst < 1)
+            if (this.SearchBurst is < 1 or > MaxSearchBurst)
             {
-                problems.Add("The search burst is at least 1.");
+                problems.Add(string.Create(CultureInfo.InvariantCulture, $"The search burst is from 1 to {MaxSearchBurst}."));
             }
 
             if (this.DiscoveryPort is < 1 or > 65535)
@@ -206,27 +221,27 @@ namespace Yeelight.TestApp.Services
         public void Normalize()
         {
             var defaults = new AppSettings();
-            if (!IsNumber(this.CommandTimeoutSeconds) || this.CommandTimeoutSeconds <= 0)
+            if (!IsBetween(this.CommandTimeoutSeconds, MinTimeoutSeconds, MaxTimeoutSeconds))
             {
                 this.CommandTimeoutSeconds = defaults.CommandTimeoutSeconds;
             }
 
-            if (!IsNumber(this.ConnectTimeoutSeconds) || this.ConnectTimeoutSeconds <= 0)
+            if (!IsBetween(this.ConnectTimeoutSeconds, MinTimeoutSeconds, MaxTimeoutSeconds))
             {
                 this.ConnectTimeoutSeconds = defaults.ConnectTimeoutSeconds;
             }
 
-            if (!IsNumber(this.KeepAliveSeconds) || this.KeepAliveSeconds < 0)
+            if (!IsBetween(this.KeepAliveSeconds, 0, MaxKeepAliveSeconds))
             {
                 this.KeepAliveSeconds = defaults.KeepAliveSeconds;
             }
 
-            if (this.CommandsPerMinute < 1)
+            if (this.CommandsPerMinute is < 1 or > MaxCommandsPerMinute)
             {
                 this.CommandsPerMinute = defaults.CommandsPerMinute;
             }
 
-            if (this.SearchBurst < 1)
+            if (this.SearchBurst is < 1 or > MaxSearchBurst)
             {
                 this.SearchBurst = defaults.SearchBurst;
             }
@@ -263,6 +278,6 @@ namespace Yeelight.TestApp.Services
                 $"AutoConnect={this.AutoConnect}, RefreshOnConnect={this.RefreshOnConnect}, CommandTimeout={this.CommandTimeoutSeconds}s, ConnectTimeout={this.ConnectTimeoutSeconds}s, KeepAliveInterval={this.KeepAliveSeconds}s, CommandsPerMinute={this.CommandsPerMinute}, UseBroadcast={this.UseBroadcast}, SearchBurst={this.SearchBurst}, DiscoveryPort={this.DiscoveryPort}");
         }
 
-        private static bool IsNumber(double value) => !double.IsNaN(value) && !double.IsInfinity(value) && value < TimeSpan.MaxValue.TotalSeconds / 2;
+        private static bool IsBetween(double value, double minimum, double maximum) => !double.IsNaN(value) && value >= minimum && value <= maximum;
     }
 }

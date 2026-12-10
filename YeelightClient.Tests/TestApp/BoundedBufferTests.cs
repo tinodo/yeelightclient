@@ -137,6 +137,74 @@ namespace Yeelight.Tests.TestApp
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => Make(5));
             Assert.Throws<ArgumentNullException>(() => Make(100).Add(null!));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new BoundedBuffer<Heavy>(100, (item, sequence) => item.Number = sequence, item => item.Weight, 0));
+        }
+
+        private sealed class Heavy
+        {
+            public long Number { get; set; }
+
+            public long Weight { get; init; }
+        }
+
+        private static BoundedBuffer<Heavy> MakeWeighed(int capacity, long maxWeight) => new(capacity, (item, sequence) => item.Number = sequence, item => item.Weight, maxWeight);
+
+        [Fact]
+        public void TheOldestEntries_AreLetGoOf_WhenTheirWeightIsMoreThanTheBudget_WhateverTheirNumber()
+        {
+            var buffer = MakeWeighed(10_000, 1_000);
+
+            for (var index = 0; index < 500; index++)
+            {
+                buffer.Add(new Heavy { Weight = 100 });
+                Assert.True(buffer.Weight <= 1_000, $"The weight was {buffer.Weight} after {index + 1} entries.");
+            }
+
+            Assert.Equal(500, buffer.Sequence);
+            Assert.InRange(buffer.Count, 8, 10);
+            Assert.Equal(500, buffer.Snapshot()[^1].Number);
+            Assert.Equal(buffer.OldestSequence, buffer.Snapshot()[0].Number);
+        }
+
+        [Fact]
+        public void OneEntryThatIsHeavierThanTheBudget_PushesOutTheOthers_AndIsKeptItself()
+        {
+            var buffer = MakeWeighed(100, 1_000);
+            buffer.Add(new Heavy { Weight = 10 });
+            buffer.Add(new Heavy { Weight = 10 });
+
+            var heavy = new Heavy { Weight = 5_000 };
+            buffer.Add(heavy);
+
+            Assert.Equal(new[] { heavy }, buffer.Snapshot());
+            Assert.Equal(3, buffer.OldestSequence);
+            Assert.Equal(5_000, buffer.Weight);
+        }
+
+        [Fact]
+        public void TheWeight_FollowsWhatIsKept_AndIsNothingAfterTheEntriesAreCleared()
+        {
+            var buffer = MakeWeighed(10, 1_000_000);
+            for (var index = 0; index < 100; index++)
+            {
+                buffer.Add(new Heavy { Weight = 7 });
+            }
+
+            Assert.Equal(7L * buffer.Count, buffer.Weight);
+            buffer.Clear();
+            Assert.Equal(0, buffer.Weight);
+            buffer.Add(new Heavy { Weight = 7 });
+            Assert.Equal(7, buffer.Weight);
+        }
+
+        [Fact]
+        public void AListWithoutAWeight_HasNoBudget()
+        {
+            var buffer = Make(100);
+
+            buffer.Add(new Item());
+
+            Assert.Equal(0, buffer.Weight);
         }
     }
 }

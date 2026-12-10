@@ -130,12 +130,14 @@ await client.RemoveDeviceAsync(lamp);   // forget it, and close its connection
 - [`FindDevice`](xref:Yeelight.YeelightClient.FindDevice*) looks a light up by its id (the case does not matter).
 - [`WaitForDeviceAsync`](xref:Yeelight.YeelightClient.WaitForDeviceAsync*) returns the light at once when the client knows it, and otherwise
   waits for it. It does not look for the light: start a search, the listening or a probe first. It throws a `TimeoutException` when the
-  light was not found in time.
+  light was not found in time. A light that is forgotten (`RemoveDeviceAsync`) before the wait is told about it is not handed out: the wait goes
+  on for the next light that is found with that id.
 - [`RemoveDeviceAsync`](xref:Yeelight.YeelightClient.RemoveDeviceAsync*) forgets a light and closes its connection. It returns `false` when
   the client did not have the light. The light is found again, as a new object, when it announces itself or answers a search again.
 - A client keeps at most [`MaxDevices`](xref:Yeelight.YeelightClientOptions.MaxDevices) lights, 1000 by default: anyone on the network can
   announce lights, and what the client keeps is bounded. When it has that many, the announcements of other lights are ignored, and a warning is
-  logged once. A client for a home can set a lower number.
+  logged once. A client for a home can set a lower number, and one that knows its lights can name them in
+  [`AllowedDeviceIds`](xref:Yeelight.YeelightClientOptions.AllowedDeviceIds): the others are then ignored.
 - Disposing the client ends a [`DiscoverAsync`](xref:Yeelight.YeelightClient.DiscoverAsync*), a [`ProbeAsync`](xref:Yeelight.YeelightClient.ProbeAsync*)
   or a [`WaitForDeviceAsync`](xref:Yeelight.YeelightClient.WaitForDeviceAsync*) that is still waiting with an `OperationCanceledException`.
 
@@ -211,6 +213,7 @@ These are options of [`YeelightClientOptions`](xref:Yeelight.YeelightClientOptio
 | [`AutoConnect`](xref:Yeelight.YeelightClientOptions.AutoConnect) | `true` | Connect to a light as soon as it is found. See above. |
 | [`RefreshOnConnect`](xref:Yeelight.YeelightClientOptions.RefreshOnConnect) | `true` | Read all the properties of a light each time that a connection to it is made. See [Events and state](events.md). |
 | [`MaxDevices`](xref:Yeelight.YeelightClientOptions.MaxDevices) | `1000` | The most lights that the client keeps (at least 1). When it has that many, it ignores the announcements of other lights, and logs a warning once. |
+| [`AllowedDeviceIds`](xref:Yeelight.YeelightClientOptions.AllowedDeviceIds) | `null` (every light) | The ids of the only lights that the client takes (new in 1.0.0-beta.3). The announcements of other lights are ignored: they are not added and not connected to, and a probe of one finds nothing. An empty list takes no light. |
 
 ## What the client sends
 
@@ -243,6 +246,11 @@ go:
 - **A light that is connected is never moved** to another address by an announcement (see [A light is known by its id](#a-light-is-known-by-its-id)).
   A light whose connection is down is moved by the next announcement.
 - **The client keeps at most `MaxDevices` lights.**
+- **A client that knows its lights can name them** in [`AllowedDeviceIds`](xref:Yeelight.YeelightClientOptions.AllowedDeviceIds), and then ignores
+  every other light: nothing of a light that is not on the list is kept, and no connection is made to it. This narrows which lights the client takes,
+  not who answers for one: until a light is connected, someone who names its id can still announce it from another address.
+- **What a message says about a light is bounded**: the model and the firmware version are cut to 256 characters, and the list of methods holds at
+  most 128 methods of at most 64 characters, so that what anyone can announce takes the same room for every light.
 
 A message that fails any of this is dropped, and changes nothing in the client.
 

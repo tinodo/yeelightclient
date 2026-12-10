@@ -26,7 +26,15 @@ namespace Yeelight.TestApp.Services
         /// <summary>The number of events that the page keeps: the oldest are let go of.</summary>
         public const int Capacity = 5_000;
 
+        /// <summary>The most memory that the events hold together, in bytes of their text (about): the oldest are let go of when it is more.</summary>
+        public const long MaxBytes = 16L * 1024 * 1024;
+
+        /// <summary>The most characters of the value of a property that an event keeps: what a light says about a property is short, and a message can be 64 KiB.</summary>
+        public const int MaxValueLength = 2_048;
+
         private static readonly JsonWriterOptions Indented = new() { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+        private string _value = string.Empty;
 
         /// <summary>Gets the position of the event; it grows with every event.</summary>
         public long Sequence { get; internal set; }
@@ -50,10 +58,18 @@ namespace Yeelight.TestApp.Services
         public string Property { get; init; } = string.Empty;
 
         /// <summary>
-        /// Gets what the property is when the app handled the event. The event itself does not carry the value: the app reads it from the
-        /// light, so it can be newer than the change that the event reports when the light changed again in between.
+        /// Gets what the property is when the app handled the event (<see cref="MaxValueLength"/> characters at most: more is cut). The event
+        /// itself does not carry the value: the app reads it from the light, so it can be newer than the change that the event reports when
+        /// the light changed again in between.
         /// </summary>
-        public string Value { get; init; } = string.Empty;
+        public string Value
+        {
+            get => this._value;
+            init => this._value = LogEntry.Clip(value, MaxValueLength);
+        }
+
+        /// <summary>Gets about how much memory the text of the event holds: two bytes for a character, and something for the rest.</summary>
+        public long EstimatedBytes => 128 + (2L * (this.LightId.Length + this.LightName.Length + this.Property.Length + this._value.Length));
 
         /// <summary>Gets the time, for the list.</summary>
         public string TimeText => this.Time.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture);
@@ -74,10 +90,11 @@ namespace Yeelight.TestApp.Services
 
         /// <summary>Makes the store that holds the events.</summary>
         /// <param name="capacity">How many events it keeps.</param>
+        /// <param name="maxBytes">The most memory that the text of its events may hold together (about); the oldest are let go of when it is more.</param>
         /// <returns>The store; an event that is added to it is numbered.</returns>
-        public static BoundedBuffer<EventEntry> NewStore(int capacity = Capacity)
+        public static BoundedBuffer<EventEntry> NewStore(int capacity = Capacity, long maxBytes = MaxBytes)
         {
-            return new BoundedBuffer<EventEntry>(capacity, static (entry, sequence) => entry.Sequence = sequence);
+            return new BoundedBuffer<EventEntry>(capacity, static (entry, sequence) => entry.Sequence = sequence, static entry => entry.EstimatedBytes, maxBytes);
         }
 
         /// <summary>Makes the event for a light that was found.</summary>

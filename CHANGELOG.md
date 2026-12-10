@@ -4,6 +4,42 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.0-beta.3] - Unreleased
+
+A prerelease with the fixes of an independent review of 1.0.0-beta.2: two defects in how commands and waits behave, a few places where what a device (or a computer that
+pretends to be one) sends was taken as it came, and one option to name the lights that a client takes. Everything in 1.0.0-beta.2 (below) is in this version too.
+
+### Added
+
+- **`YeelightClientOptions.AllowedDeviceIds`**: the ids of the only lights that the client takes. The protocol has no authentication, so anyone on the network can announce a
+  light; a client that knows its lights can name them, and the announcements of every other light are then ignored: they are not added, no connection is made to them and a
+  probe of one finds nothing. It is `null` (every light) by default, and the ids are copied when the client is made.
+
+### Fixed
+
+- **A command that is cancelled before it is written no longer costs the next command its turn.** A command takes a token of the limit of 60 commands a minute before it is
+  written. One that was cancelled while it waited for the connection to be free (or failed before the write) kept its token, so that the light, which never counted the
+  command, was protected from more commands than it had got, and the next valid command could be refused with `YeelightFailureKind.RateLimited`. The token is given back.
+- **`WaitForDeviceAsync` no longer returns a light that was forgotten.** A light was added to `Devices` before the waiters were told, so a `RemoveDeviceAsync` in between
+  made the wait return a light that the client no longer had. A light is only handed out while the client still has it; otherwise the wait goes on for the next light with
+  that id.
+- **`GetSleepTimerAsync` ignores a delay that cannot be a timer.** A negative delay (or one longer than the 1,073,741,823 minutes that the `delayoff` property already took)
+  in the answer of `cron_get` was returned as a negative `TimeSpan`. It is no timer now, as it is for the property. `SetSleepTimerAsync` takes the same longest timer, so what
+  can be set can be read back.
+- **What a device decides the size of is bounded.** The debug log of a message of the wire is cut at 4096 characters (a line can be 64 KiB, and a device that is not a light can
+  send one again and again to an application that keeps its log); `flow_params` that are longer than 4096 characters are not a flow of a light and are ignored; and the
+  model, the firmware version and the list of methods in an announcement are cut to 256 characters and to 128 methods of at most 64 characters.
+
+### Changed (the test app)
+
+- **The log and the events are bounded in bytes, not only in number.** The log kept 20,000 entries of any size, so a hostile device sending lines of 64 KiB could make the app hold
+  gigabytes. A message is now kept up to 16,384 characters (longer is cut, and the entry says how much was left out), the log holds at most about 32 MiB of text, and the events at
+  most about 16 MiB; the oldest entries are let go of first. A message that the client cut in its own log (more than 4096 characters) still says which request it answers, and
+  whether it is an error.
+- **A settings file that was edited by hand can no longer stop the app from starting.** A value that the settings accepted but the client refused (a timeout of more than 49
+  days, or one so short that it is no time at all) failed when the first client was made. The settings now allow exactly what the Settings page allows (timeouts from 0.1 to 600
+  seconds, a keep-alive of up to a day, up to 100,000 commands a minute, a search burst of up to 20), and replace anything else by its default when the file is read.
+
 ## [1.0.0-beta.2] - 2026-11-09
 
 A prerelease for trying out, like 1.0.0-beta.1, with one change: the library now targets .NET 10 only. Everything in 1.0.0-beta.1 (below) is in this version too. Its

@@ -1,6 +1,7 @@
 namespace Yeelight
 {
     using System;
+    using System.Collections.Frozen;
     using System.Collections.Generic;
     using System.Collections.ObjectModel;
     using System.Net;
@@ -48,12 +49,14 @@ namespace Yeelight
     /// <b>Trust.</b> The Yeelight protocol has no authentication and no encryption: any computer on the network can control a light, and
     /// any computer can announce one. The client takes only announcements that name the address that they were sent from and that is on
     /// the local network (a private, link-local or loopback address), never moves a light that it is connected to to another address,
-    /// and keeps at most <see cref="YeelightClientOptions.MaxDevices"/> lights. That is as far as a client can go: use it on a network that you
+    /// and keeps at most <see cref="YeelightClientOptions.MaxDevices"/> lights. A client that knows its lights can also name them
+    /// (<see cref="YeelightClientOptions.AllowedDeviceIds"/>), and then ignores every other light. That is as far as a client can go: use it on a network that you
     /// trust, and give a light that must not be found by anyone else a network of its own.
     /// </para>
     /// <para>
     /// The client writes to the <see cref="ILogger{TCategoryName}"/> that it is given: every message that it sends to a light and every message
-    /// that it gets are logged at the debug level, and the connections and the searches at the information level.
+    /// that it gets are logged at the debug level (a message of more than 4096 characters is cut: no light sends one), and the connections and
+    /// the searches at the information level.
     /// </para>
     /// </remarks>
     public sealed class YeelightClient : IDisposable, IAsyncDisposable
@@ -72,6 +75,7 @@ namespace Yeelight
         private readonly CancellationTokenSource _lifetime = new();
         private readonly TaskCompletionSource _disposeCompleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly List<YeelightDiscovery> _temporary = [];
+        private readonly FrozenSet<string>? _allowedIds;
 
         private YeelightDevice[] _devices = [];
         private ReadOnlyCollection<YeelightDevice> _snapshot = Array.AsReadOnly<YeelightDevice>([]);
@@ -94,6 +98,7 @@ namespace Yeelight
         /// <param name="options">The settings, or <c>null</c> for the defaults. They are read now: changing the object later changes nothing.</param>
         /// <param name="logger">Where the client writes what it does, or <c>null</c> to write nothing.</param>
         /// <exception cref="ArgumentOutOfRangeException">An option has a value that cannot be used.</exception>
+        /// <exception cref="ArgumentException">An id in <see cref="YeelightClientOptions.AllowedDeviceIds"/> is empty, or longer than 64 characters.</exception>
         public YeelightClient(YeelightClientOptions? options, ILogger<YeelightClient>? logger = null)
             : this(options, logger, null, null)
         {
@@ -107,6 +112,7 @@ namespace Yeelight
         {
             this._options = options ?? YeelightClientOptions.Default;
             this._options.Validate();
+            this._allowedIds = this._options.CopyAllowedDeviceIds();
             this._logger = SafeLogger.Wrap(logger ?? NullLogger<YeelightClient>.Instance);
             this._time = time ?? TimeProvider.System;
             this._discoveryCustomizer = discoveryCustomizer;
@@ -299,7 +305,7 @@ namespace Yeelight
         /// </summary>
         /// <param name="address">The IP address of the light, on the local network (a private, link-local or loopback address).</param>
         /// <param name="cancellationToken">To stop waiting.</param>
-        /// <returns>The light (it is in <see cref="Devices"/> from now on), or <c>null</c> when nothing answered within three seconds.</returns>
+        /// <returns>The light (it is in <see cref="Devices"/> from now on), or <c>null</c> when nothing answered within three seconds, or the light that answered is not one of <see cref="YeelightClientOptions.AllowedDeviceIds"/>.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="address"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentException">The address is not an address of the local network.</exception>
         /// <exception cref="ObjectDisposedException">The client is disposed.</exception>
@@ -316,7 +322,7 @@ namespace Yeelight
         /// <param name="address">The IP address of the light, on the local network (a private, link-local or loopback address).</param>
         /// <param name="port">The UDP port that the light answers searches on, from 1 to 65535.</param>
         /// <param name="cancellationToken">To stop waiting.</param>
-        /// <returns>The light (it is in <see cref="Devices"/> from now on), or <c>null</c> when nothing answered within three seconds.</returns>
+        /// <returns>The light (it is in <see cref="Devices"/> from now on), or <c>null</c> when nothing answered within three seconds, or the light that answered is not one of <see cref="YeelightClientOptions.AllowedDeviceIds"/>.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="address"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentException">The address is not an address of the local network.</exception>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="port"/> is not a port.</exception>
@@ -344,7 +350,7 @@ namespace Yeelight
         /// </summary>
         /// <param name="address">The IP address of the light, for example <c>192.168.1.50</c>.</param>
         /// <param name="cancellationToken">To stop waiting.</param>
-        /// <returns>The light, or <c>null</c> when nothing answered within three seconds.</returns>
+        /// <returns>The light, or <c>null</c> when nothing answered within three seconds, or the light that answered is not one of <see cref="YeelightClientOptions.AllowedDeviceIds"/>.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="address"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentException">The text is not an IP address, or not one of the local network.</exception>
         /// <exception cref="ObjectDisposedException">The client is disposed.</exception>
@@ -400,7 +406,15 @@ namespace Yeelight
             {
                 if (string.Equals(device.Id, id, StringComparison.OrdinalIgnoreCase))
                 {
-                    found.TrySetResult(device);
+                    // Under the lock that a removal takes, so that a light that was forgotten after it was added, and before this was told, is
+                    // not handed out: the wait goes on for the light that is found next.
+                    lock (this._gate)
+                    {
+                        if (Array.IndexOf(this._devices, device) >= 0)
+                        {
+                            found.TrySetResult(device);
+                        }
+                    }
                 }
             }
 
@@ -544,10 +558,17 @@ namespace Yeelight
         /// Takes over an announcement of a light: a new light is added (and connected), a known one gets what the announcement says
         /// (including a new address when the router gave it one).
         /// </summary>
-        /// <returns>The light, or <c>null</c> when the client is disposed.</returns>
+        /// <returns>The light, or <c>null</c> when the client is disposed, or the light is not one of <see cref="YeelightClientOptions.AllowedDeviceIds"/>.</returns>
         internal YeelightDevice? Apply(DeviceAnnouncement announcement)
         {
             ArgumentNullException.ThrowIfNull(announcement);
+
+            // A client that was given the lights that it may take ignores what anyone else on the network announces.
+            if (this._allowedIds is { } allowed && !allowed.Contains(announcement.Id))
+            {
+                this._logger.LogDebug("The light {Light} is not one of the AllowedDeviceIds: its announcement is ignored.", announcement.Id);
+                return null;
+            }
 
             YeelightDevice? added = null;
             YeelightDevice device;

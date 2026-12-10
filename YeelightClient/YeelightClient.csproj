@@ -23,7 +23,7 @@
          a license file as the license of a package, so the file is only packed, and not named. -->
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Copyright>Copyright (c) 2026 Tino Donderwinkel</Copyright>
-    <Version>1.0.0-beta.2</Version>
+    <Version>1.0.0-beta.3</Version>
     <PackageReleaseNotes>https://github.com/tinodo/yeelightclient/releases/tag/v$(Version)</PackageReleaseNotes>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
     <!-- A missing or broken XML comment on a public member is an error: the comments are the API reference of the documentation site. -->

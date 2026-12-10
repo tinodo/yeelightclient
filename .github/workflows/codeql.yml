@@ -36,7 +36,16 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
+
+      # The pin is exact on the runner: see "The .NET SDK is pinned" in CONTRIBUTING.md (the image has newer patches of the SDK than the pin).
+      - name: Use exactly the pinned SDK
+        shell: bash
+        run: |
+          sed -i.bak 's/"rollForward": *"[A-Za-z]*"/"rollForward": "disable"/' global.json
+          rm global.json.bak
+          grep -q '"rollForward": "disable"' global.json
+          dotnet --version
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1

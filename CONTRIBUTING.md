@@ -20,7 +20,10 @@ Thanks for your interest in improving Yeelight Client, a .NET client for Yeeligh
 
 ## Development setup
 
-- The .NET 10 SDK (the library targets `net10.0` only; see `YeelightClient/YeelightClient.csproj`).
+- The .NET 10 SDK (the library targets `net10.0` only; see `YeelightClient/YeelightClient.csproj`). `global.json` names the exact SDK that every
+  workflow installs and that the releases are built with, so that a release is built with the SDK that CI tested; Dependabot raises it. Your own
+  machine does not need that exact one: `rollForward` is `major`, so the pinned SDK (or a later patch of its feature band) is used when it is installed, and
+  otherwise the next higher SDK, which builds the repository as well.
 - `dotnet test YeelightClient.Tests/YeelightClient.Tests.csproj` restores and builds the library and runs the tests. It works on
   Windows, Linux and macOS, and is what CI runs on each of them.
 - CI also measures what the tests reach of the library (`--collect:"XPlat Code Coverage"`), and `tools/coverage_summary.py` puts it in the
@@ -166,14 +169,18 @@ and cross-reference with `<see cref="…"/>`. When a change alters how the libra
 - The checks of `main` must pass before a PR can be merged: *Build & Test* on Ubuntu and Windows, *Build Test App (WinUI 3)*, *CodeQL* and
   *Pack (single assembly)*, on a branch that is up to date with `main`. Every conversation on the pull request, the comments of the Copilot
   review included, has to be resolved. The other checks (macOS, the docs build, the dependency review) are not required, but read them: they are
-  there for a reason.
+  there for a reason. The macOS job is the one to look at after a change of the networking code: the library once failed there and nowhere
+  else. It is not required on purpose: the macOS arm64 runners of GitHub are short of capacity (on 2026-12-10 a job waited ten to fifteen minutes for
+  a runner, and two in a row were cancelled with "The job was not acquired by Runner of type hosted"), and a required check that depends on that would
+  hold up every merge for a reason that has nothing to do with the change. The run of `main` after a merge has it as well; start it again when it was
+  cancelled.
 - GitHub Copilot automatically reviews pull requests in this repository; please address or respond to its comments.
 - Describe what changed and why; link the related issue if any.
 
 ## Dependency updates
 
-Dependabot (`.github/dependabot.yml`) looks at the GitHub Actions of the workflows and at the NuGet packages (the projects of
-`YeelightClient.sln` and the DocFX tool of the documentation) every Monday morning. The routine updates of each ecosystem come in one pull
+Dependabot (`.github/dependabot.yml`) looks at the GitHub Actions of the workflows, at the NuGet packages (the projects of
+`YeelightClient.sln` and the DocFX tool of the documentation) and at the .NET SDK of `global.json` every Monday morning. The routine updates of each ecosystem come in one pull
 request: all the actions together, and all the minor and patch updates of the packages together. A major update of a package gets a pull
 request of its own, so that it can be read before it is merged; the default limit of five open pull requests per ecosystem is not changed,
 because a lower one would let an unmerged major update hold back the routine ones. A package or action release has to be a week old before it
@@ -217,6 +224,35 @@ version can read something differently from what nuget.org shows, and a publishe
 for it (a security update still is, see `.github/dependabot.yml`), and a test fails when its version is changed. When NuGetGallery raises it
 (`gh api repos/NuGet/NuGetGallery/contents/Directory.Packages.props -H "Accept: application/vnd.github.raw"` shows it), raise the version in
 `YeelightClient.Tests/YeelightClient.Tests.csproj` and in `ReadmeTests`, and run those tests.
+
+**The .NET SDK is pinned.** `global.json` names one exact SDK (for example `10.0.405`). Every job of every workflow installs it with `actions/setup-dotnet`
+(`global-json-file: global.json`), and the step after it, *Use exactly the pinned SDK*, sets `rollForward` to `disable` in the copy of `global.json` in the
+workspace of the job, so that the pinned SDK is the only one that is used, on every runner. The images of the runners have other SDKs on them (on 2026-12-10: the
+10.0.1xx to 10.0.4xx SDKs, and SDK 11.0.100 of the next .NET release), and a newer patch of the pinned feature band will be there before the pull request that raises
+the pin (a release has to be a week old before Dependabot proposes it): without that step the build would use one of them, and the SDK that built a release would not
+be the one of its commit. Dependabot (the `dotnet-sdk` entry of `.github/dependabot.yml`) proposes a newer SDK of the same major version through a pull request, with
+the same cooldown as the packages, and the Docs workflow runs for it as well. Moving to the SDK of another major version goes with a move to another .NET release,
+which is a decision.
+
+The `rollForward` in the file itself is `major`, for development machines: it uses the pinned SDK (or a later patch of its feature band) when it is installed, and
+rolls forward to the next higher SDK only when it is missing, so a machine with a newer SDK builds the repository as well. `latestMajor` would use the highest SDK
+that is installed, and so would pin nothing ([the documentation of `rollForward`](https://learn.microsoft.com/dotnet/core/tools/global-json#rollforward)).
+`tools/test_sdk_pin.py`, which CI runs with the other tests of the tooling, fails when `rollForward` is a policy that uses the highest installed SDK, when a setup of
+the SDK in a workflow is not followed by the step that makes it exact, when a workflow names a version of its own, and when Dependabot no longer watches the pin.
+
+**There are no NuGet lock files, on purpose.** A `packages.lock.json` pins the hash of every package that a restore resolves, and CI could then restore with
+`--locked-mode`. Here it would fail every SDK update, and every update of a package that the SDK adds by itself: with `IsAotCompatible` the SDK adds
+`Microsoft.NET.ILLink.Tasks` at the version of the runtime that it ships with, so the lock file changes with every servicing release of the SDK, and
+an update of the SDK in `global.json` does not run a restore (Dependabot only regenerates a lock file when it updates a package). Every one of those
+pull requests would fail until somebody regenerated the file by hand. The documentation of .NET also asks for `"rollForward": "disable"` together
+with lock files, so that the SDK and the dependency graph stay in step, and that would make the repository build with that one SDK only (not on a
+development machine that has another). What takes its place: no package has a floating version (NuGet restores the lowest version that satisfies what is
+asked for, so a new release of a package, or of something that it depends on, does not change a restore), the one
+dependency of the library is checked in the package itself (`tools/verify-package.py` refuses another dependency, and another version of that one), the
+packages come from nuget.org only and nuget.org does not allow a published version to be replaced, a new release has to be a week old before Dependabot
+proposes it, Dependabot alerts and the dependency review check the packages that the projects ask for for known vulnerabilities, and the files of a release
+carry a signed provenance attestation (see *Releasing*). The OpenSSF Scorecard check *Pinned-Dependencies* reports the two `dotnet restore` steps of
+`build.yml` because of this; that finding is known and is not acted on.
 
 ## OpenSSF Scorecard
 

@@ -71,8 +71,8 @@ def png_of_kind(kind, delta=0):
     return png_of(width, height, depth, color, bytes(size + delta), interlace=interlace, extra_chunks=palette)
 
 
-def nuspec(*dependencies, icon="icon.png", license=("expression", "MIT")):
-    items = "".join(f'<dependency id="{name}" version="10.0.0" />' for name in dependencies)
+def nuspec(*dependencies, icon="icon.png", license=("expression", "MIT"), version="10.0.0"):
+    items = "".join(f'<dependency id="{name}" version="{version}" />' for name in dependencies)
     icon_element = f"<icon>{icon}</icon>" if icon else ""
     license_element = f'<license type="{license[0]}">{license[1]}</license>' if license else ""
     return (
@@ -611,6 +611,17 @@ class VerifyPackageTests(unittest.TestCase):
 
         self.assertEqual(1, code)
         self.assertIn("unexpected package dependency: Newtonsoft.Json", output)
+
+    def test_the_dependency_has_to_ask_for_the_version_that_is_decided(self):
+        for version in ("10.0.2", "[10.0.0, )", "8.0.0", ""):
+            with self.subTest(version=version):
+                code, output = self.verify(
+                    packages=package_files(**{"YeelightClient.nuspec": nuspec("Microsoft.Extensions.Logging.Abstractions", version=version)}),
+                    symbols=symbol_files(),
+                )
+
+                self.assertEqual(1, code, output)
+                self.assertIn(f"package dependency Microsoft.Extensions.Logging.Abstractions asks for version {version}, and has to ask for 10.0.0", output)
 
     def test_symbols_without_source_link_are_refused(self):
         code, output = self.verify(symbols=symbol_files(**{"lib/net10.0/YeelightClient.pdb": b"BSJB no link"}))

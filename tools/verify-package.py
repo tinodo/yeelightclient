@@ -38,7 +38,9 @@ import zlib
 ASSEMBLY_NAME = "YeelightClient"
 DEFAULT_REPOSITORY = "tinodo/yeelightclient"
 REQUIRED_FRAMEWORKS = {"net10.0"}  # the one target framework of the library: .NET 10, the current LTS release (a package for another one is refused)
-ALLOWED_DEPENDENCIES = {"Microsoft.Extensions.Logging.Abstractions"}
+# The one runtime dependency, and the version that is asked for (the first of the .NET release that the library targets: NuGet restores the lowest
+# version that is asked for, and a library that asks for a newer one makes every application that uses it update too). Raising it is a decision.
+ALLOWED_DEPENDENCIES = {"Microsoft.Extensions.Logging.Abstractions": "10.0.0"}
 
 ICON_NAME = "icon.png"
 README_NAME = "README.md"
@@ -333,13 +335,17 @@ def verify_package(path):
         nuspec_name = f"{ASSEMBLY_NAME}.nuspec"
         if nuspec_name in names:
             root = ElementTree.fromstring(package.read(nuspec_name))
-            dependencies = {
-                element.get("id")
+            dependencies = [
+                (element.get("id"), element.get("version"))
                 for element in root.iter()
                 if element.tag.rsplit("}", 1)[-1] == "dependency"
-            }
-            for dependency in sorted(dependencies - ALLOWED_DEPENDENCIES):
+            ]
+            for dependency in sorted({name for name, _ in dependencies} - set(ALLOWED_DEPENDENCIES)):
                 problems.append(f"unexpected package dependency: {dependency}")
+            for name, version in sorted(dependencies, key=lambda item: (item[0] or "", item[1] or "")):
+                expected = ALLOWED_DEPENDENCIES.get(name)
+                if expected is not None and version != expected:
+                    problems.append(f"package dependency {name} asks for version {version}, and has to ask for {expected}")
             icons = [element.text for element in root.iter() if element.tag.rsplit("}", 1)[-1] == "icon"]
             if icons != [ICON_NAME]:
                 problems.append(f"the nuspec does not name {ICON_NAME} as the icon of the package")

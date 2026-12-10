@@ -15,6 +15,7 @@ on:
       - 'CHANGELOG.md'
       - 'tools/docs/**'
       - '.config/dotnet-tools.json'
+      - 'global.json'
       - '.github/workflows/docs.yml'
   # Not a required check of main (see build.yml): a path filter would leave a required check pending forever on a pull
   # request that does not match it.
@@ -25,6 +26,7 @@ on:
       - 'CHANGELOG.md'
       - 'tools/docs/**'
       - '.config/dotnet-tools.json'
+      - 'global.json'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -49,7 +51,16 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
+
+      # The pin is exact on the runner: see "The .NET SDK is pinned" in CONTRIBUTING.md (the image has newer patches of the SDK than the pin).
+      - name: Use exactly the pinned SDK
+        shell: bash
+        run: |
+          sed -i.bak 's/"rollForward": *"[A-Za-z]*"/"rollForward": "disable"/' global.json
+          rm global.json.bak
+          grep -q '"rollForward": "disable"' global.json
+          dotnet --version
 
       # Restores DocFX (the version is pinned in .config/dotnet-tools.json), builds the site, and checks its links.
       # A DocFX warning fails the build.

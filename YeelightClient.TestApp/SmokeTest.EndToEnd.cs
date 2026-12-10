@@ -2,8 +2,8 @@ using System.Diagnostics;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Yeelight.TestApp.Services;
 using Yeelight.TestApp.Models;
+using Yeelight.TestApp.Services;
 using Yeelight.TestApp.Session;
 using Yeelight.TestApp.Views;
 
@@ -187,7 +187,7 @@ internal static partial class SmokeTest
             Check(kinds.All(kind => Bulb(kind).SearchCount >= 1), "each light was searched by the probe (and the app searched nothing else: it never searches by itself)");
             await UntilAsync(() => page.Count == "3 lights, 3 connected", () => $"the Lights page counts the lights: {page.Count}", 4);
             Check(page.Notice.Contains("3 simulated lights are running", StringComparison.Ordinal) && page.NoticeSeverity == InfoBarSeverity.Success, "the Lights page says that the simulated lights run, on the loopback");
-            Check(page.Items.Select(light => light.Title).OrderBy(title => title).SequenceEqual(["Simulated ceiling light", "Simulated colour bulb", "Simulated white bulb"]), "the lights have distinct names");
+            Check(page.Items.Select(light => light.Title).OrderBy(title => title).SequenceEqual((string[])["Simulated ceiling light", "Simulated colour bulb", "Simulated white bulb"]), "the lights have distinct names");
             Check(page.Items.All(light => light.Device.Address is { } address && address.Equals(System.Net.IPAddress.Loopback)), "all the lights are on the loopback");
 
             Check(Session.Selected == Item(SimulatedKind.Color), "the first light that was found is selected");

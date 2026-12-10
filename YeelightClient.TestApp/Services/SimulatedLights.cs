@@ -64,7 +64,7 @@ namespace Yeelight.TestApp.Services
             {
                 lock (this._gate)
                 {
-                    return [.. this._running];
+                    return this._running.ToArray();
                 }
             }
         }

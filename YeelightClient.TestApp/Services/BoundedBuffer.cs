@@ -121,7 +121,7 @@ namespace Yeelight.TestApp.Services
         {
             lock (this._gate)
             {
-                return [.. this._items];
+                return this._items.ToArray();
             }
         }
 

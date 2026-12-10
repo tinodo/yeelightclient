@@ -8,8 +8,8 @@ namespace Yeelight.Tests.Integration
     using System.Net;
     using System.Threading;
     using System.Threading.Tasks;
-    using Yeelight.Tests.TestSupport;
     using Xunit;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>
     /// Everything that waits takes a <see cref="CancellationToken"/>: cancelling it ends the wait with an <see cref="OperationCanceledException"/>

@@ -151,7 +151,7 @@ namespace Yeelight.TestApp.Services
                 return [];
             }
 
-            return [.. text.Split([' ', ',', ';', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal)];
+            return text.Split([' ', ',', ';', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal).ToArray();
         }
 
         /// <summary>Collapses a message to one line, for a list.</summary>

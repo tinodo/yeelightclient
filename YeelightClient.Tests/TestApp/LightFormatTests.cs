@@ -6,10 +6,10 @@ namespace Yeelight.Tests.TestApp
     using System.Linq;
     using System.Reflection;
     using System.Threading.Tasks;
-    using Yeelight.Tests.TestSupport;
+    using Xunit;
     using Yeelight.TestApp.Models;
     using Yeelight.TestApp.Services;
-    using Xunit;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>How the test app shows the state of a light: the swatch of the colour that it shows, the words, and the rows of its details.</summary>
     public sealed class LightFormatTests

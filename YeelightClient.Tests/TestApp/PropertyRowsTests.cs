@@ -3,8 +3,8 @@ namespace Yeelight.Tests.TestApp
     using System.Collections.Generic;
     using System.Collections.ObjectModel;
     using System.Collections.Specialized;
-    using Yeelight.TestApp.Models;
     using Xunit;
+    using Yeelight.TestApp.Models;
 
     /// <summary>A list of rows that is shown changes as little as it can, so that the screen does not flicker when one value of it changes.</summary>
     public sealed class PropertyRowsTests

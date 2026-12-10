@@ -521,7 +521,7 @@ public sealed partial class LightsPage : Page
     private async void SimulatedItem_Click(object sender, RoutedEventArgs e)
     {
         var tag = (sender as FrameworkElement)?.Tag as string;
-        IReadOnlyList<SimulatedKind> kinds = tag switch
+        SimulatedKind[] kinds = tag switch
         {
             "color" => [SimulatedKind.Color],
             "white" => [SimulatedKind.White],
@@ -542,7 +542,7 @@ public sealed partial class LightsPage : Page
     {
         try
         {
-            await this.StartSimulatedAsync([SimulatedKind.Color, SimulatedKind.White, SimulatedKind.Ceiling]);
+            await this.StartSimulatedAsync((SimulatedKind[])[SimulatedKind.Color, SimulatedKind.White, SimulatedKind.Ceiling]);
         }
         catch (Exception exception)
         {

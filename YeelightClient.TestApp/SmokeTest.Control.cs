@@ -2,11 +2,11 @@ using System.Text.Json;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.UI;
-using Yeelight.Tests.TestSupport;
 using Yeelight.TestApp.Controls;
 using Yeelight.TestApp.Models;
 using Yeelight.TestApp.Services;
 using Yeelight.TestApp.Views;
+using Yeelight.Tests.TestSupport;
 
 namespace Yeelight.TestApp;
 
@@ -178,15 +178,15 @@ internal static partial class SmokeTest
             P<ComboBox>("StepKindBox").SelectedIndex = 2;
             P<NumberBox>("StepDurationBox").Value = 500;
             Click(B("AddStepButton"), "Add");
-            Check(panel.Flow.Steps.Select(step => step.Kind).SequenceEqual([FlowStepKind.Color, FlowStepKind.ColorTemperature, FlowStepKind.Sleep]), "three steps were added: a colour, a colour temperature and a sleep");
+            Check(panel.Flow.Steps.Select(step => step.Kind).SequenceEqual((FlowStepKind[])[FlowStepKind.Color, FlowStepKind.ColorTemperature, FlowStepKind.Sleep]), "three steps were added: a colour, a colour temperature and a sleep");
 
             // Move, replace and remove.
             var list = P<ListView>("StepList");
             list.SelectedIndex = 2;
             Click(B("UpStepButton"), "Up");
-            Check(panel.Flow.Steps.Select(step => step.Kind).SequenceEqual([FlowStepKind.Color, FlowStepKind.Sleep, FlowStepKind.ColorTemperature]), "Up moves the sleep step before the colour temperature step");
+            Check(panel.Flow.Steps.Select(step => step.Kind).SequenceEqual((FlowStepKind[])[FlowStepKind.Color, FlowStepKind.Sleep, FlowStepKind.ColorTemperature]), "Up moves the sleep step before the colour temperature step");
             Click(B("DownStepButton"), "Down");
-            Check(panel.Flow.Steps.Select(step => step.Kind).SequenceEqual([FlowStepKind.Color, FlowStepKind.ColorTemperature, FlowStepKind.Sleep]), "Down moves it back");
+            Check(panel.Flow.Steps.Select(step => step.Kind).SequenceEqual((FlowStepKind[])[FlowStepKind.Color, FlowStepKind.ColorTemperature, FlowStepKind.Sleep]), "Down moves it back");
             list.SelectedIndex = 0;
             P<NumberBox>("StepBrightnessBox").Value = 80;
             P<CheckBox>("StepKeepBox").IsChecked = false;

@@ -3,10 +3,10 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls;
-using Yeelight.Tests.TestSupport;
 using Yeelight.TestApp.Services;
 using Yeelight.TestApp.Session;
 using Yeelight.TestApp.Views;
+using Yeelight.Tests.TestSupport;
 
 namespace Yeelight.TestApp;
 

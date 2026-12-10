@@ -3,9 +3,9 @@ namespace Yeelight.Tests.TestApp
     using System;
     using System.Linq;
     using System.Threading.Tasks;
-    using Yeelight.Tests.TestSupport;
-    using Yeelight.TestApp.Models;
     using Xunit;
+    using Yeelight.TestApp.Models;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>The colour flow editor of the test app: the steps that a person builds, the flow that the library makes of them, and the flow that a light reports.</summary>
     public sealed class FlowEditorModelTests

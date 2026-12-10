@@ -2,9 +2,9 @@ namespace Yeelight.Tests.TestApp
 {
     using System;
     using System.Threading.Tasks;
-    using Yeelight.Tests.TestSupport;
-    using Yeelight.TestApp.Services;
     using Xunit;
+    using Yeelight.TestApp.Services;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>What the test app says about a command that succeeded, and about every way in which one can fail.</summary>
     public sealed class OutcomeTests

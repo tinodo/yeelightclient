@@ -5,9 +5,9 @@ namespace Yeelight.Tests.TestApp
     using System.Net;
     using System.Threading;
     using System.Threading.Tasks;
-    using Yeelight.Tests.TestSupport;
-    using Yeelight.TestApp.Services;
     using Xunit;
+    using Yeelight.TestApp.Services;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>The demo of music mode: a rainbow, about twenty commands a second, over the session of a light.</summary>
     public sealed class MusicDemoTests

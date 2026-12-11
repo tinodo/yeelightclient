@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
-## [1.0.0-beta.3] - Unreleased
+## [1.0.0-beta.3] - 2026-12-11
 
 A prerelease with the fixes of an independent review of 1.0.0-beta.2: two defects in how commands and waits behave, a few places where what a device (or a computer that
 pretends to be one) sends was taken as it came, and one option to name the lights that a client takes. Everything in 1.0.0-beta.2 (below) is in this version too.

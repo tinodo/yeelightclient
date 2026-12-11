@@ -344,7 +344,7 @@ its turn: cancel it before you start over.
 
 **Prereleases.** A version with a suffix (`1.0.0-beta.1`, tag `v1.0.0-beta.1`) goes through the same workflow. nuget.org lists it as a
 prerelease, which `dotnet add package YeelightClient` and the NuGet UI skip unless they are asked to include prereleases, so what people
-get by default stays the latest stable version. A version cannot be reused: a fixed beta is `1.0.0-beta.2`, and the stable release is `1.0.0`.
+get by default stays the latest stable version. A version cannot be reused: the fix of `1.0.0-beta.3` is `1.0.0-beta.4`, and the stable release is `1.0.0`.
 
 **Symbols.** Next to the package the workflow builds `YeelightClient.X.Y.Z.snupkg`: the debug symbols (PDB) of the library, with
 [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink), so that a debugger can step into the library and

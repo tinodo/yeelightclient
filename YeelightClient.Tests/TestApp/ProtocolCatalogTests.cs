@@ -3,10 +3,10 @@ namespace Yeelight.Tests.TestApp
     using System;
     using System.Linq;
     using System.Threading.Tasks;
-    using Yeelight.Tests.TestSupport;
+    using Xunit;
     using Yeelight.TestApp.Models;
     using Yeelight.TestApp.Services;
-    using Xunit;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>The reference of the Raw page: the methods and the properties of the protocol, and the examples that fill in the form.</summary>
     public sealed class ProtocolCatalogTests

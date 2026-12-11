@@ -13,10 +13,10 @@ Our intent is to create a **complete** and **easy to use** client for Yeelight l
 
 ## Installation
 Install from the [NuGet Gallery](https://www.nuget.org/packages/YeelightClient)   
-Or through the NuGet CLI: `NuGet\Install-Package YeelightClient -Version 1.0.0-beta.2`  
-From the command line: `dotnet add package YeelightClient --version 1.0.0-beta.2`  
+Or through the NuGet CLI: `NuGet\Install-Package YeelightClient -Version 1.0.0-beta.3`  
+From the command line: `dotnet add package YeelightClient --version 1.0.0-beta.3`  
 
-**1.0.0-beta.2 is a prerelease**: it is meant to be tried, and its public API can still change before 1.0.0. A plain
+**1.0.0-beta.3 is a prerelease**: it is meant to be tried, and its public API can still change before 1.0.0. A plain
 `dotnet add package YeelightClient` installs the latest stable release, which there is none of yet, so name the version (or add `--prerelease`) to get it.
 Please report what you find in an [issue](https://github.com/tinodo/yeelightclient/issues).
 

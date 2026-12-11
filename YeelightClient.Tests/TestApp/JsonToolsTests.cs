@@ -3,8 +3,8 @@ namespace Yeelight.Tests.TestApp
     using System;
     using System.Collections.Generic;
     using System.Text.Json;
-    using Yeelight.TestApp.Services;
     using Xunit;
+    using Yeelight.TestApp.Services;
 
     /// <summary>The JSON helpers of the test app: the parameters that a person types for a raw command, and the answers that are shown.</summary>
     public sealed class JsonToolsTests

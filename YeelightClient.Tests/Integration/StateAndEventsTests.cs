@@ -8,8 +8,8 @@ namespace Yeelight.Tests.Integration
     using System.Threading;
     using System.Threading.Tasks;
     using Microsoft.Extensions.Logging;
-    using Yeelight.Tests.TestSupport;
     using Xunit;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>
     /// What a light reports (the <c>props</c> notification, the announcement of a light that is found again) and what the client makes of it:

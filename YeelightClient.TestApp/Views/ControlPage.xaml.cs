@@ -576,7 +576,7 @@ public sealed partial class ControlPage : Page, ICommandHost
     {
         await this._runner.RunAsync(
             "Start the simulated lights",
-            token => this._session.StartSimulatedAsync([SimulatedKind.Color, SimulatedKind.White, SimulatedKind.Ceiling], token),
+            token => this._session.StartSimulatedAsync((SimulatedKind[])[SimulatedKind.Color, SimulatedKind.White, SimulatedKind.Ceiling], token),
             "Three simulated lights run in this app, on the loopback address");
         this.OnSelectedChanged();
     }

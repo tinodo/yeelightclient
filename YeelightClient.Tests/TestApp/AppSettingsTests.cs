@@ -2,8 +2,8 @@ namespace Yeelight.Tests.TestApp
 {
     using System;
     using System.IO;
-    using Yeelight.TestApp.Services;
     using Xunit;
+    using Yeelight.TestApp.Services;
 
     /// <summary>
     /// The settings of the test app: what they default to, how they are saved and read, what is refused, and how they become the options

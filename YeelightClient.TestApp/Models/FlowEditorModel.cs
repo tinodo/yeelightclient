@@ -22,12 +22,11 @@ namespace Yeelight.TestApp.Models
     internal sealed class FlowEditorModel
     {
         /// <summary>Gets the examples that can be loaded. Every one is a flow that the library accepts, and that ends by itself.</summary>
-        public static IReadOnlyList<FlowPreset> Presets { get; } =
-        [
+        public static IReadOnlyList<FlowPreset> Presets { get; } = (FlowPreset[])[
             new FlowPreset(
                 "Rainbow",
                 "Goes through the colours of the rainbow, two rounds, and then goes back to what the light showed.",
-                [
+                (FlowStepModel[])[
                     FlowStepModel.Color(0xFF0000, 1500, 100),
                     FlowStepModel.Color(0xFFFF00, 1500, 100),
                     FlowStepModel.Color(0x00FF00, 1500, 100),
@@ -40,7 +39,7 @@ namespace Yeelight.TestApp.Models
             new FlowPreset(
                 "Alarm",
                 "Flashes red and blue, ten times each, and then stays on the last colour.",
-                [
+                (FlowStepModel[])[
                     FlowStepModel.Color(0xFF0000, 300, 100),
                     FlowStepModel.Sleep(100),
                     FlowStepModel.Color(0x0000FF, 300, 100),
@@ -51,7 +50,7 @@ namespace Yeelight.TestApp.Models
             new FlowPreset(
                 "Sunrise",
                 "Starts as a dim candle and ends in daylight: three steps in warm to cool white, and then stays.",
-                [
+                (FlowStepModel[])[
                     FlowStepModel.Temperature(1700, 1000, 1),
                     FlowStepModel.Temperature(2700, 10000, 50),
                     FlowStepModel.Temperature(5000, 10000, 100),
@@ -61,7 +60,7 @@ namespace Yeelight.TestApp.Models
             new FlowPreset(
                 "Candle",
                 "Flickers in warm white and fades out after a minute (the light is switched off at the end).",
-                [
+                (FlowStepModel[])[
                     FlowStepModel.Temperature(2000, 400, 30),
                     FlowStepModel.Temperature(2000, 300, 60),
                     FlowStepModel.Temperature(1900, 500, 40),
@@ -73,7 +72,7 @@ namespace Yeelight.TestApp.Models
             new FlowPreset(
                 "Pulse",
                 "Breathes in orange: eight times between bright and dim, and then goes back to what the light showed.",
-                [
+                (FlowStepModel[])[
                     FlowStepModel.Color(0xFF8C00, 800, 100),
                     FlowStepModel.Color(0xFF8C00, 800, 10),
                 ],

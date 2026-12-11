@@ -7,9 +7,9 @@ namespace Yeelight.Tests.TestApp
     using System.Text.Json;
     using System.Threading.Tasks;
     using Microsoft.Extensions.Logging;
-    using Yeelight.Tests.TestSupport;
-    using Yeelight.TestApp.Services;
     using Xunit;
+    using Yeelight.TestApp.Services;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>The log of the test app: what a client logs, how it is read for the list, how it is filtered, and how it is exported.</summary>
     public sealed class AppLoggerTests : IDisposable

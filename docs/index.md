@@ -53,7 +53,7 @@ foreach (var light in lights)
 <div class="oc-banner">
 <i class="bi bi-info-circle"></i>
 <div>
-<strong>1.0 is in beta.</strong> This site documents Yeelight Client 1.0.0-beta.2. It is for trying out: the public API can
+<strong>1.0 is in beta.</strong> This site documents Yeelight Client 1.0.0-beta.3. It is for trying out: the public API can
 still change before 1.0.0. Install it with <code style="white-space: nowrap">--prerelease</code>, and please report what you find in an
 <a href="https://github.com/tinodo/yeelightclient/issues">issue</a>.
 </div>

@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
-## [1.0.0-beta.3] - Unreleased
+## [1.0.0-beta.3] - 2026-12-11
 
 A prerelease with the fixes of an independent review of 1.0.0-beta.2: two defects in how commands and waits behave, a few places where what a device (or a computer that
 pretends to be one) sends was taken as it came, and one option to name the lights that a client takes. Everything in 1.0.0-beta.2 (below) is in this version too.
@@ -39,6 +39,16 @@ pretends to be one) sends was taken as it came, and one option to name the light
 - **A settings file that was edited by hand can no longer stop the app from starting.** A value that the settings accepted but the client refused (a timeout of more than 49
   days, or one so short that it is no time at all) failed when the first client was made. The settings now allow exactly what the Settings page allows (timeouts from 0.1 to 600
   seconds, a keep-alive of up to a day, up to 100,000 commands a minute, a search burst of up to 20), and replace anything else by its default when the file is read.
+- **The test app builds without warnings.** The 61 `CsWinRT1032` warnings (a collection expression that targets a read-only interface has no type that CsWinRT can marshal when an
+  app is trimmed or compiled ahead of time) are gone, and the editor settings (`.editorconfig`) match the code, so that `dotnet format --verify-no-changes` is clean.
+
+### Changed (how it is built)
+
+- **The .NET SDK that builds a release is pinned.** `global.json` names the exact SDK (10.0.405), every job of every workflow installs it and uses no other, and Dependabot proposes
+  a newer one through a pull request, a week after its release. Before, the workflows asked for the newest 10.0.x that a runner had, so the SDK of a release was not the one that
+  the tests had run with. Tests of the tooling keep it that way.
+- **The check of the package is stricter.** It also refuses a package whose one dependency, `Microsoft.Extensions.Logging.Abstractions`, is asked for at another version than 10.0.0
+  (it checked the name only): a higher one would make every application that uses the library update it too.
 
 ## [1.0.0-beta.2] - 2026-11-09
 

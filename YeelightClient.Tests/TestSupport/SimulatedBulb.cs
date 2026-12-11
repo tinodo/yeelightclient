@@ -226,10 +226,10 @@ namespace Yeelight.Tests.TestSupport
         }
 
         /// <summary>Every command that the light received, in order.</summary>
-        public IReadOnlyList<SimulatedRequest> Requests => [.. this._requests];
+        public IReadOnlyList<SimulatedRequest> Requests => this._requests.ToArray();
 
         /// <summary>The commands of one method.</summary>
-        public IReadOnlyList<SimulatedRequest> RequestsOf(string method) => [.. this._requests.Where(request => request.Method == method)];
+        public IReadOnlyList<SimulatedRequest> RequestsOf(string method) => this._requests.Where(request => request.Method == method).ToArray();
 
         /// <summary>The number of searches that the light received.</summary>
         public int SearchCount
@@ -250,7 +250,7 @@ namespace Yeelight.Tests.TestSupport
             {
                 lock (this._gate)
                 {
-                    return [.. this._searches];
+                    return this._searches.ToArray();
                 }
             }
         }
@@ -300,7 +300,7 @@ namespace Yeelight.Tests.TestSupport
             Dictionary<string, string> changed;
             lock (this._gate)
             {
-                changed = this.Apply(changes.Select(change => KeyValuePair.Create(change.Property, change.Value)));
+                changed = this.Apply(changes.Select(change => KeyValuePair.Create(change.Property, change.Value)).ToArray());
             }
 
             await this.ReportAsync(changed).ConfigureAwait(false);
@@ -557,7 +557,7 @@ namespace Yeelight.Tests.TestSupport
             {
                 if (this.OverQuota(client))
                 {
-                    lines = [Error(request.Id, -1, "client quota exceeded")];
+                    lines = (string[])[Error(request.Id, -1, "client quota exceeded")];
                 }
                 else if (this.ReplyOverride?.Invoke(request) is { } custom)
                 {
@@ -565,7 +565,7 @@ namespace Yeelight.Tests.TestSupport
                 }
                 else
                 {
-                    lines = [this.Execute(request, out changed, out afterReply)];
+                    lines = (string[])[this.Execute(request, out changed, out afterReply)];
                 }
             }
 
@@ -988,7 +988,7 @@ namespace Yeelight.Tests.TestSupport
         }
 
         /// <summary>Sets properties, and returns those that changed.</summary>
-        private Dictionary<string, string> Apply(IEnumerable<KeyValuePair<string, string>> values)
+        private Dictionary<string, string> Apply(IList<KeyValuePair<string, string>> values)
         {
             var changed = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var (key, value) in values)

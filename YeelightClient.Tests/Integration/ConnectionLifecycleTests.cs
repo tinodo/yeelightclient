@@ -8,8 +8,8 @@ namespace Yeelight.Tests.Integration
     using System.Text;
     using System.Threading.Tasks;
     using Microsoft.Extensions.Logging;
-    using Yeelight.Tests.TestSupport;
     using Xunit;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>
     /// The life of the connection to a light: it is made, it is lost, it is made again, it follows the light to a new address, it finds out

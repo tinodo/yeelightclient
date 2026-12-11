@@ -3,9 +3,9 @@ namespace Yeelight.Tests.TestApp
     using System;
     using System.Collections.Generic;
     using System.Text.Json;
+    using Xunit;
     using Yeelight.TestApp.Models;
     using Yeelight.TestApp.Services;
-    using Xunit;
 
     /// <summary>What the Raw page shows of the answer of a light: every part of it, the line of the history, and the outcome in the bar.</summary>
     public sealed class RawFormatTests

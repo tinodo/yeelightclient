@@ -6,8 +6,8 @@ namespace Yeelight.Tests.Integration
     using System.Diagnostics;
     using System.Linq;
     using System.Threading.Tasks;
-    using Yeelight.Tests.TestSupport;
     using Xunit;
+    using Yeelight.Tests.TestSupport;
 
     /// <summary>
     /// Every way in which a command can fail, and what the caller is told: a light that refuses (a failure of the light), a light that does not
